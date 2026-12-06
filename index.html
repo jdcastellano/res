@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>REs de los Pitufos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="REs">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#10223a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de jefe de equipo: directa, números primero.
+   IDEA: el parte mensual de visitas que el jefe repasa con el equipo.
+   PICTURE: la fila de marcadores del periodo (asignadas, instaladas, pendientes, anuladas) y la conversión en grande.
+   COLOUR and TYPE: tinta azul noche sobre blanco, como las otras apps; los estados ponen el color. Figtree.
+   LAYOUT: una columna, cabecera con pestañas, periodo fijo arriba, hoja inferior para cada RE. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0e1116);--card:light-dark(#fff,#181c24);--ink:light-dark(#10223a,#e8ecf2);--mut:light-dark(#5b6878,#9aa6b5);--line:light-dark(#dde2e8,#2a313c);--acc:light-dark(#0a5cff,#5b93ff);
+--ins:#14a04f;--pen:#e9a100;--noq:#8a929c;--anu:#e0261f;--nov:#55606e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);padding:8px max(4vw,14px);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.logo{width:36px;height:36px;flex:none;border-radius:8px;box-shadow:0 1px 3px rgb(0 0 0/.35)}header h1{font-size:20px;margin:0 auto 0 0;font-weight:800;white-space:nowrap}
+.tabs{display:flex;gap:4px}
+.tab{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 30%,transparent)}
+.tab[aria-current=page]{background:var(--bg);color:var(--ink)}
+main{max-width:980px;margin:0 auto;padding:12px max(4vw,12px) 96px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600;background:var(--card);border:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:44px}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:38px;border-radius:20px;padding:0 14px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.range{font-size:14px;color:var(--mut);margin:-2px 0 8px}
+.kpis{display:grid;grid-template-columns:1.4fr repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.k{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;padding:10px 12px;min-height:86px;border-radius:14px;border-top:5px solid var(--c,var(--line))}
+.k b{font-size:clamp(26px,4vw,34px);line-height:1;font-weight:800}
+.k span{font-size:13px;color:var(--mut);font-weight:600}
+.k small{font-size:12px;color:var(--mut);font-weight:400}
+.k.big{background:var(--ink);color:var(--bg);border-color:var(--ink)}.k.big span,.k.big small{color:color-mix(in srgb,var(--bg) 75%,transparent)}
+.k.big b{font-size:clamp(36px,6vw,52px)}
+.k[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:1px}
+@media(max-width:720px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.k.big{grid-column:1/-1;min-height:0;flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:14px}.k.big small{flex-basis:100%}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.filt{display:grid;grid-template-columns:2fr repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:720px){.filt{grid-template-columns:1fr 1fr}.filt .q{grid-column:1/-1}}
+.re{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;width:100%;text-align:left;padding:10px 12px;margin:6px 0;align-items:center;font-weight:400}
+.re .dt{font-size:13px;color:var(--mut);line-height:1.2;text-align:center}.re .dt b{display:block;font-size:20px;color:var(--ink)}
+.re h3{margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.re .m{font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.re .o{font-size:13px;color:var(--mut);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pills{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.pill{font-size:12px;font-weight:800;padding:3px 9px;border-radius:20px;white-space:nowrap;color:#fff;background:var(--c,var(--noq))}
+.pill.out{background:transparent;color:var(--mut);border:1px solid var(--line);font-weight:600}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.note{font-size:14px;color:var(--mut)}
+.warn{background:color-mix(in srgb,var(--pen) 22%,var(--card));border:1px solid color-mix(in srgb,var(--pen) 50%,transparent);border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}
+.warn p{margin:0;flex:1 1 220px;font-size:15px}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;min-height:56px;border-radius:28px;padding:0 22px;box-shadow:0 6px 20px rgb(0 0 0/.25);font-size:17px}
+.sheet{position:fixed;inset:0;z-index:20;background:rgb(0 0 0/.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.pane{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.pane h2{margin:0 0 6px;font-size:22px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;min-height:42px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--c,var(--ink));color:#fff;border-color:var(--c,var(--ink))}
+.danger{color:var(--anu)}
+h2.sec{font-size:20px;margin:22px 0 4px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:13px;color:var(--mut);font-weight:600}
+th button{min-height:32px;padding:0 4px;border:0;background:none;color:inherit;font:inherit}
+tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px;min-width:60px}.bar i{display:block;height:100%;background:var(--ins)}
+.mrow{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.mtrack{position:relative;height:24px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:6px}
+.mtrack i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.lb{position:absolute;top:0;bottom:0;display:flex;align-items:center;font-size:12px;font-weight:800;padding:0 6px;line-height:1;white-space:nowrap}.li{color:#fff}.lo{color:var(--ins)}.ln{color:var(--ink)}.lr{color:var(--mut)}
+.mtrack .a{background:color-mix(in srgb,var(--ink) 22%,transparent)}.mtrack .b{background:var(--ins)}
+.mrow em{font-style:normal;font-weight:800;text-align:right}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin:4px 0}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.mt{display:grid;grid-template-columns:1fr 130px 130px;gap:6px;align-items:center;font-size:15px;padding:3px 0}
+.mt input{min-height:40px;padding:6px 8px}
+.sortc{align-items:center;margin-bottom:6px}.sortc .note{flex:none;margin-right:2px}.sortc .chip{min-height:34px;font-size:14px;padding:0 12px}
+@media(max-width:600px){header{padding:8px 12px}header h1{font-size:19px}.tabs{width:100%}.tabs .tab{flex:1;padding:0 8px}
+.kpis .k:nth-child(2){grid-column:span 2}.k{min-height:76px;padding:8px 10px}
+.card{padding:10px}.re{grid-template-columns:50px minmax(0,1fr) auto;gap:8px;padding:10px}.re h3{font-size:16px}
+.rt thead{display:none}.rt,.rt tbody{display:block}.rt tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rt td{display:block;border:0;padding:4px 6px;text-align:left;white-space:normal;border-radius:8px;font-size:15px;font-weight:700}
+.rt td::before{content:attr(data-l);display:block;font-size:12px;font-weight:400;color:var(--mut)}
+.rt td:first-child{grid-column:1/-1;font-size:17px;font-weight:800;padding-bottom:0}.rt td:first-child::before{display:none}
+.rt tr.tot td{border-top:0}.rt tr.tot{border-top:2px solid var(--ink)}.rt small.note{font-weight:400}
+table{font-size:13px}th,td{padding:7px 5px}.mrow{grid-template-columns:78px minmax(0,1fr) 52px}.mt{grid-template-columns:1fr 1fr;}.mt span{grid-column:1/-1;font-weight:600}}
+.lock{position:fixed;inset:0;z-index:40;background:var(--ink);display:flex;align-items:center;justify-content:center;padding:20px}.lock[hidden]{display:none}.lbox{background:var(--bg);border-radius:20px;padding:24px;width:100%;max-width:360px;text-align:center}.lbox .logo{width:72px;height:72px;border-radius:16px}.lbox h2{margin:10px 0 4px}.lbox label{text-align:left}.ck{display:flex!important;gap:8px;align-items:center;margin:12px 0!important}.ck input{width:20px;min-height:20px}.ibtn{background:var(--acc);color:#fff;border-color:var(--acc);min-height:38px}
+#gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 20px 24px;overflow:auto}
+#gate .box{width:100%;max-width:380px}
+#gate .mark{display:block;width:72px;height:72px;border-radius:16px;margin-bottom:14px;box-shadow:0 2px 10px rgb(16 34 58/.15)}
+#gate h1{font-size:30px;margin:0 0 6px}#gate p{color:var(--mut);font-size:15px;margin:0 0 12px}
+#gate label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+#gate input:not([type=checkbox]){width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+#gate form>button{width:100%;margin-top:18px;min-height:50px;background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:17px}
+#gate .err{color:var(--anu);font-weight:600;min-height:22px;margin-top:10px;font-size:14px}
+#gate details{font-size:14px;color:var(--mut);margin-top:8px}#gate ol{padding-left:20px;margin:6px 0}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin-top:12px}.chk input{width:22px;height:22px;flex:none}
+#upd{background:var(--pen);color:#1a1400;font-size:14px;padding:8px max(4vw,14px)}
+body.locked header,body.locked main,body.locked #fab,body.locked #upd{display:none!important}
+header{padding-top:max(8px,env(safe-area-inset-top))}
+.big{min-height:48px}
+@media(prefers-reduced-motion:no-preference){.pane{animation:up .18s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.5}}}
+</style>
+</head>
+<body class="locked">
+<div id="gate"><div class="box" id="gatebox"><p>Cargando…</p></div></div>
+<header><img class="logo" id="logo" alt="" width="36" height="36"><h1>REs de los Pitufos</h1>
+<button class="ibtn" id="hins" hidden>Instalar app</button><nav class="tabs"><button class="tab" id="t-portada">Portada</button><button class="tab" id="t-resultados">Resultados</button><button class="tab" id="t-ajustes" aria-label="Ajustes">Ajustes</button></nav></header>
+<div id="upd" hidden></div>
+<main><div id="per"></div><div id="app"><p class="empty">Cargando…</p></div></main>
+<button class="fab pri" id="fab">+ Nueva RE</button>
+<div class="sheet" id="sh" hidden><div class="pane" id="pane" role="dialog" aria-modal="true"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script type="text/plain" id="appjs">
+{
+const VIS=["Realizada","No Realizada","Por realizar"];
+const EST=["Instalada","Pendiente Respuesta","No la quiere","Anulada","No Viable"];
+const ECOL={"Instalada":"var(--ins)","Pendiente Respuesta":"var(--pen)","No la quiere":"var(--noq)","Anulada":"var(--anu)","No Viable":"var(--nov)"};
+const TEAM0=["Jose Daniel","Yeikson","Alexander","Ariel","Victor"];
+const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const p2=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
+const pd=s=>{const[y,m,d]=String(s).split("-").map(Number);return new Date(y,m-1,d||1)};
+const today=()=>iso(new Date());
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const fmt=(s,y)=>s?pd(s).toLocaleDateString("es-ES",y?{day:"numeric",month:"short",year:"numeric"}:{day:"numeric",month:"short"}):"";
+const pct=(a,b)=>b?Math.round(a/b*1000)/10+"%":"–";
+const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+let db=null,dl=null,desk=null,rows=[],cfg={},loaded=false,view="portada",per="cur",custom={ini:"",fin:""};
+let F={q:"",vis:"",est:"",com:"",zona:""},shown=150,sortZ={k:"n",d:-1},sortC={k:"n",d:-1},ordL="fd";
+try{per=localStorage.getItem("re-per")||"cur"}catch(e){}
+function toast(m){const t=document.createElement("div");t.textContent=m;t.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#10223a;color:#fff;padding:10px 16px;border-radius:10px;z-index:30;font-size:15px;max-width:90vw";document.body.append(t);setTimeout(()=>t.remove(),2800)}
+const team=()=>Array.isArray(cfg.team)&&cfg.team.length?cfg.team:TEAM0;
+
+/* ---------- Meses comerciales ---------- */
+// Regla por defecto: el mes comercial acaba el último domingo del mes y empieza el día siguiente al cierre anterior. Cada mes se puede corregir en Ajustes.
+const mk=(y,m)=>{const d=new Date(y,m,1);return d.getFullYear()+"-"+p2(d.getMonth()+1)};
+const lastSun=(y,m)=>{const d=new Date(y,m+1,0);d.setDate(d.getDate()-d.getDay());return iso(d)};
+function finOf(y,m){const k=mk(y,m),o=(cfg.months||{})[k];return o&&o.fin||lastSun(new Date(y,m,1).getFullYear(),new Date(y,m,1).getMonth())}
+function cm(y,m){const d=new Date(y,m,1);y=d.getFullYear();m=d.getMonth();const k=mk(y,m),o=(cfg.months||{})[k]||{};
+ return{k,y,m,name:MES[m]+" "+y,ini:o.ini||addD(finOf(y,m-1),1),fin:finOf(y,m),custom:!!(o.ini||o.fin)}}
+function curIdx(){const t=today(),d=new Date();for(let i=-1;i<=1;i++){const c=cm(d.getFullYear(),d.getMonth()+i);if(t>=c.ini&&t<=c.fin)return{y:d.getFullYear(),m:d.getMonth()+i}}return{y:d.getFullYear(),m:d.getMonth()}}
+function years(){const s=new Set(rows.map(r=>(r.fecha||"").slice(0,4)).filter(Boolean));s.add(String(new Date().getFullYear()));return[...s].sort().reverse()}
+function range(p){const c=curIdx();
+ if(p==="cur"){const x=cm(c.y,c.m);return{ini:x.ini,fin:x.fin,t:"Mes comercial de "+x.name}}
+ if(p==="prev"){const x=cm(c.y,c.m-1);return{ini:x.ini,fin:x.fin,t:"Mes comercial de "+x.name}}
+ if(p==="l3"||p==="l6"){const n=p==="l3"?3:6,a=cm(c.y,c.m-n+1),b=cm(c.y,c.m);return{ini:a.ini,fin:b.fin,t:"Últimos "+n+" meses comerciales ("+a.name+" a "+b.name+")"}}
+ if(p==="all")return{ini:"0000",fin:"9999",t:"Todo el histórico"};
+ if(p==="cus")return{ini:custom.ini||"0000",fin:custom.fin||"9999",t:"Periodo personalizado"};
+ const y=+p;const a=cm(y,0),b=cm(y,11);return{ini:a.ini,fin:b.fin,t:"Año comercial "+y};
+}
+const inPer=()=>{const r=range(per);return rows.filter(x=>x.fecha>=r.ini&&x.fecha<=r.fin)};
+function stats(a){const s={n:a.length,vis:0,ins:0,pen:0,anu:0,noq:0,nov:0,por:0};
+ a.forEach(r=>{if(r.visita==="Realizada")s.vis++;if(r.visita==="Por realizar")s.por++;const e=r.estado;if(e==="Instalada")s.ins++;else if(e==="Pendiente Respuesta")s.pen++;else if(e==="Anulada")s.anu++;else if(e==="No la quiere")s.noq++;else if(e==="No Viable")s.nov++});return s}
+
+/* ---------- Render ---------- */
+function render(){
+ ["portada","resultados","ajustes"].forEach(v=>$("#t-"+v).setAttribute("aria-current",view===v?"page":"false"));
+ $("#fab").hidden=view!=="portada";
+ if(!db&&loaded){$("#per").innerHTML="";$("#app").innerHTML=`<p class="empty">No se puede acceder a los datos ahora mismo. Abre la app con tu cuenta de Claude iniciada.</p>`;return}
+ if(!loaded)return;
+ if(view==="ajustes"){$("#per").innerHTML="";renderAjustes();return}
+ renderPer();view==="portada"?renderPortada():renderRes();
+}
+function renderPer(){
+ const opts=[["cur","Mes en curso"],["prev","Mes anterior"],["l3","Últimos 3 meses"],["l6","Últimos 6 meses"],...years().map(y=>[y,y]),["all","Todo"],["cus","Personalizado"]];
+ const r=range(per);
+ $("#per").innerHTML=`<div class="chips" role="group" aria-label="Periodo">${opts.map(([k,t])=>`<button class="chip" data-p="${k}" aria-pressed="${per===k}">${t}</button>`).join("")}</div>
+ ${per==="cus"?`<div class="g2" style="margin-bottom:8px"><div><label for="ci">Desde</label><input type="date" id="ci" value="${custom.ini}"></div><div><label for="cf">Hasta</label><input type="date" id="cf" value="${custom.fin}"></div></div>`:""}
+ <p class="range">${esc(r.t)}${per!=="all"&&r.ini>"0000"?` · ${fmt(r.ini,1)} – ${fmt(r.fin,1)}`:""}</p>`;
+ $("#per").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{per=b.dataset.p;shown=150;try{localStorage.setItem("re-per",per)}catch(e){}render()});
+ if(per==="cus"){$("#ci").onchange=e=>{custom.ini=e.target.value;render()};$("#cf").onchange=e=>{custom.fin=e.target.value;render()}}
+}
+function backupDue(){const l=cfg.lastBackup;return !l||(pd(today())-pd(l))/864e5>=7}
+function renderPortada(){
+ const a=inPer(),s=stats(a);
+ const K=(lab,v,est,c,sub)=>`<button class="k" style="--c:${c}" data-k="${est}" aria-pressed="${F.est===est&&est!==""}"><span>${lab}</span><b>${v}</b><small>${sub||"&nbsp;"}</small></button>`;
+ let h=backupDue()?`<div class="warn"><p><b>Toca el respaldo semanal.</b> ${cfg.lastBackup?"Último: "+fmt(cfg.lastBackup,1)+".":"Aún no has hecho ninguno."} Descarga el Excel con todas las REs.</p><button class="pri" id="bk">Descargar Excel</button></div>`:"";
+ h+=`<div class="kpis"><div class="k big"><span>Conversión</span><b>${pct(s.ins,s.n)}</b><small>${s.ins} instaladas de ${s.n} asignadas</small></div>
+ ${K("Asignadas",s.n,"","var(--ink)",s.por?s.por+" por realizar":"")}${K("Instaladas",s.ins,"Instalada","var(--ins)")}${K("Pendiente respuesta",s.pen,"Pendiente Respuesta","var(--pen)")}${K("No la quieren",s.noq,"No la quiere","var(--noq)")}${K("Anuladas",s.anu,"Anulada","var(--anu)",s.nov?s.nov+" no viables":"")}</div>`;
+ const zonas=[...new Set(a.map(r=>r.zona||"").filter(Boolean))].sort((x,y)=>x.localeCompare(y,"es"));
+ const coms=[...new Set([...team(),...a.map(r=>r.comercial).filter(Boolean)])];
+ h+=`<div class="filt"><div class="q"><label for="fq">Buscar</label><input id="fq" type="search" placeholder="Cliente, dirección, prospecto…" value="${esc(F.q)}"></div>
+ <div><label for="fe">Estado</label><select id="fe"><option value="">Todos</option>${[...EST,"Sin estado"].map(e=>`<option ${F.est===e?"selected":""}>${e}</option>`).join("")}</select></div>
+ <div><label for="fc">Comercial</label><select id="fc"><option value="">Todos</option>${coms.map(c=>`<option ${F.com===c?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
+ <div><label for="fo">Ordenar por</label><select id="fo">${[["fd","Fecha: recientes"],["fa","Fecha: antiguas"],["es","Estado"],["co","Comercial"]].map(([k,t])=>`<option value="${k}" ${ordL===k?"selected":""}>${t}</option>`).join("")}</select></div>
+ <div><label for="fz">Barrio / CP</label><select id="fz"><option value="">Todos</option>${zonas.map(z=>`<option ${F.zona===z?"selected":""}>${esc(z)}</option>`).join("")}</select></div></div>
+ <div class="chips" style="margin-top:10px" role="group" aria-label="Visita">${[["","Todas las visitas"],["Realizada","Realizadas"],["No Realizada","No realizadas"],["Por realizar","Por realizar"]].map(([k,t])=>`<button class="chip" data-v="${k}" aria-pressed="${F.vis===k}">${t}</button>`).join("")}</div>`;
+ const q=norm(F.q);
+ const L=a.filter(r=>(!F.vis||r.visita===F.vis)&&(!F.est||(F.est==="Sin estado"?!r.estado:r.estado===F.est))&&(!F.com||r.comercial===F.com)&&(!F.zona||r.zona===F.zona)&&(!q||norm([r.cliente,r.direccion,r.prospecto,r.zona,r.comentarios,r.oferta,r.comercial].join(" ")).includes(q)))
+  .sort((x,y)=>{const fd=(y.fecha||"").localeCompare(x.fecha||"")||(y.creado||"").localeCompare(x.creado||"");if(ordL==="fa")return -fd;if(ordL==="es"){const o=e=>{const i=EST.indexOf(e);return i<0?9:i};return o(x.estado)-o(y.estado)||fd}if(ordL==="co")return(x.comercial||"").localeCompare(y.comercial||"","es")||fd;return fd});
+ h+=`<p class="note">${L.length} RE${L.length===1?"":"s"} en la lista${L.length!==a.length?" (de "+a.length+" en el periodo)":""}</p>`;
+ h+=L.length?L.slice(0,shown).map(r=>{const d=r.fecha?pd(r.fecha):null;return`<button class="re card" data-id="${esc(r.id)}"><span class="dt">${d?`<b>${d.getDate()}</b>${MES[d.getMonth()].slice(0,3)} ${String(d.getFullYear()).slice(2)}`:"–"}</span>
+  <span><h3>${esc(r.cliente||"Sin nombre")}</h3><span class="m" style="display:block">${esc([r.zona,r.direccion].filter(Boolean).join(" · ")||"Sin dirección")}</span><span class="m" style="display:block">${esc(r.comercial||"")}${r.prospecto?" · #"+esc(r.prospecto):""}</span>${r.comentarios?`<span class="o" style="display:block">${esc(r.comentarios)}</span>`:""}</span>
+  <span class="pills"><span class="pill ${r.estado?"":"out"}" style="--c:${ECOL[r.estado]||"var(--noq)"}">${esc(r.estado||"Sin estado")}</span><span class="pill out">${esc(r.visita||"Visita ?")}</span></span></button>`}).join("")
+  +(L.length>shown?`<button id="more" style="width:100%">Ver ${Math.min(150,L.length-shown)} más</button>`:""):`<p class="empty">${a.length?"Ninguna RE coincide con los filtros.":"No hay REs en este periodo todavía. Añade la primera con “+ Nueva RE”."}</p>`;
+ $("#app").innerHTML=h;
+ if($("#bk"))$("#bk").onclick=()=>doBackup(false);
+ document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{F.est=F.est===b.dataset.k?"":b.dataset.k;render()});
+ document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{F.vis=b.dataset.v;render()});
+ $("#fe").onchange=e=>{F.est=e.target.value;render()};$("#fc").onchange=e=>{F.com=e.target.value;render()};$("#fz").onchange=e=>{F.zona=e.target.value;render()};$("#fo").onchange=e=>{ordL=e.target.value;render()};
+ $("#fq").oninput=e=>{F.q=e.target.value;clearTimeout(window._qt);window._qt=setTimeout(()=>{render();const i=$("#fq");i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)};
+ if($("#more"))$("#more").onclick=()=>{shown+=150;render()};
+ document.querySelectorAll(".re").forEach(b=>b.onclick=()=>reForm(rows.find(r=>r.id===b.dataset.id)));
+}
+function group(a,key){const m=new Map();a.forEach(r=>{const k=key(r)||"(sin dato)";if(!m.has(k))m.set(k,[]);m.get(k).push(r)});return[...m].map(([k,v])=>({k,...stats(v)}))}
+function renderRes(){
+ const a=inPer(),s=stats(a);
+ const K=(lab,v,sub,c)=>`<div class="k card" style="--c:${c};margin:0"><span>${lab}</span><b>${v}</b><small>${sub}</small></div>`;
+ let h=`<div class="kpis"><div class="k big"><span>Conversión</span><b>${pct(s.ins,s.n)}</b><small>Instaladas / recibidas · ${s.ins} de ${s.n}</small></div>
+ ${K("Conversión real",pct(s.ins,s.vis),`Instaladas / visitadas · ${s.ins} de ${s.vis}`,"var(--ins)")}${K("Recibidas",s.n,s.por?s.por+" por realizar":"&nbsp;","var(--ink)")}${K("Visitadas",s.vis,pct(s.vis,s.n)+" realizadas","var(--acc)")}${K("Anuladas",s.anu,pct(s.anu,s.n)+" de las recibidas","var(--anu)")}${K("Pendientes",s.pen,"de respuesta","var(--pen)")}</div>`;
+ // Evolución por mes comercial
+ const r=range(per),c=curIdx(),first=rows.reduce((m,z)=>z.fecha&&z.fecha<m?z.fecha:m,"9999"),lo=r.ini>first?r.ini:first;let ms=[];
+ for(let i=-1;i<120;i++){const x=cm(c.y,c.m-i);if(x.fin<lo)break;if(x.ini>r.fin||x.ini>today())continue;ms.push({...x,...stats(rows.filter(z=>z.fecha>=x.ini&&z.fecha<=x.fin))})}
+ if(ms.length>1){ms.reverse();const mx=Math.max(1,...ms.map(x=>x.n));
+  h+=`<h2 class="sec">Mes a mes</h2><div class="lg"><span><i style="background:color-mix(in srgb,var(--ink) 22%,transparent)"></i>Recibidas</span><span><i style="background:var(--ins)"></i>Instaladas</span><span>% = conversión</span></div><div class="card">${ms.map(x=>`<div class="mrow"><span>${x.name.replace(/ (\d\d)(\d\d)$/," ’$2")}</span>${(()=>{const nW=x.n/mx*100,iW=x.ins/mx*100,iIn=iW>=7,nIn=nW>86;
+ const il=x.ins?(iIn?`<b class="lb li" style="right:${100-iW}%">${x.ins}</b>`:`<b class="lb lo" style="left:${iW}%">${x.ins}</b>`):"";
+ const nl=x.n?(nIn?`<b class="lb ln" style="right:${100-nW}%">${x.n}</b>`:`<b class="lb lr" style="left:max(${nW}%,calc(${iW}% + ${x.ins&&!iIn?26:0}px))">${x.n}</b>`):"";
+ return`<div class="mtrack" title="${x.n} recibidas, ${x.ins} instaladas"><i class="a" style="width:${nW}%"></i><i class="b" style="width:${iW}%"></i>${il}${nl}</div>`})()}<em>${x.n?pct(x.ins,x.n):"–"}</em></div>`).join("")}</div>`}
+ const heat=(g,list)=>{const v=list.filter(x=>x.n&&!x.tot).map(x=>x.ins/x.n);if(!g.n||g.tot||!v.length)return"";const lo=Math.min(...v),hi=Math.max(...v),t=hi>lo?(g.ins/g.n-lo)/(hi-lo):1;return` style="background:hsl(${Math.round(t*120)} 78% 48% / .42);font-weight:800"`};
+ const SK={k:x=>x.k,n:x=>x.n,vis:x=>x.vis,anu:x=>x.anu,ins:x=>x.ins,cv:x=>x.n?x.ins/x.n:-1,cr:x=>x.vis?x.ins/x.vis:-1};
+ const srt=(list,st)=>list.sort((x,y)=>st.k==="k"?st.d*x.k.localeCompare(y.k,"es"):st.d*(SK[st.k](x)-SK[st.k](y))||y.n-x.n);
+ const COLS=[["n","Recibidas"],["vis","Visitadas"],["anu","Anuladas"],["ins","Instaladas"],["cv","Conversión"],["cr","Conv. real"]];
+ const tbl=(id,list,first,st,tot)=>{srt(list,st);const all=tot?[...list,tot]:list;
+  const H=(k,t)=>`<th><button data-t="${id}" data-s="${k}" aria-label="Ordenar por ${t}">${t}${st.k===k?(st.d<0?" ↓":" ↑"):""}</button></th>`;
+  return`<div class="chips sortc" role="group" aria-label="Ordenar"><span class="note">Ordenar por</span>${[["n","Recibidas"],["cv","Conversión"],["cr","Conv. real"],["vis","Visitadas"],["k",first]].map(([k,t])=>`<button class="chip" data-t="${id}" data-s="${k}" aria-pressed="${st.k===k}">${t}${st.k===k?(st.d<0?" ↓":" ↑"):""}</button>`).join("")}</div>
+  <div class="scroll"><table class="rt"><thead><tr>${H("k",first)}${COLS.map(([k,t])=>H(k,t)).join("")}</tr></thead><tbody>${all.map(g=>`<tr${g.tot?' class="tot"':""}><td data-l="${first}">${esc(g.k)}</td><td data-l="Recibidas">${g.n}</td><td data-l="Visitadas">${g.vis} <small class="note">${pct(g.vis,g.n)}</small></td><td data-l="Anuladas">${g.anu}${g.anu?` <small class="note">${pct(g.anu,g.n)}</small>`:""}</td><td data-l="Instaladas">${g.ins}</td><td data-l="Conversión"${heat(g,list)}>${pct(g.ins,g.n)}</td><td data-l="Conv. real">${pct(g.ins,g.vis)}<div class="bar"><i style="width:${g.vis?g.ins/g.vis*100:0}%"></i></div></td></tr>`).join("")}</tbody></table></div>`};
+ h+=`<h2 class="sec">Por comercial</h2><p class="note">Incluye a todos los que tuvieron REs en el periodo, también los que ya no están en el equipo. El color de Conversión va de verde (la más alta) a rojo (la más baja).</p><div class="card">${a.length?tbl("c",group(a,r=>r.comercial),"Comercial",sortC,{k:"Total",tot:1,...s}):`<p class="empty">Sin REs en este periodo.</p>`}</div>`;
+ h+=`<h2 class="sec">Por barrio o CP</h2><p class="note">La barra verde es la conversión real.</p><div class="card">${a.length?tbl("z",group(a,r=>r.zona),"Barrio / CP",sortZ):`<p class="empty">Sin REs en este periodo.</p>`}</div>`;
+ $("#app").innerHTML=h;
+ document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{const k=b.dataset.s,o=b.dataset.t==="c"?sortC:sortZ,n={k,d:o.k===k?-o.d:(k==="k"?1:-1)};if(b.dataset.t==="c")sortC=n;else sortZ=n;render()});
+}
+
+/* ---------- Hoja inferior ---------- */
+function openSheet(html){$("#pane").innerHTML=html;$("#sh").hidden=false;document.body.style.overflow="hidden";}
+function closeSheet(){$("#sh").hidden=true;document.body.style.overflow=""}
+$("#sh").onclick=e=>{if(e.target.id==="sh")closeSheet()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sh").hidden)closeSheet()});
+function reForm(r){
+ const n=!r;r=r||{fecha:today(),comercial:team()[0],visita:"Por realizar",estado:"Pendiente Respuesta"};
+ const coms=[...new Set([...team(),r.comercial].filter(Boolean))];
+ const zonas=[...new Set(rows.map(x=>x.zona).filter(Boolean))].sort();
+ let vis=r.visita||"",est=r.estado||"";
+ const seg=(id,list,val,col)=>`<div class="seg" id="${id}">${list.map(([k,t])=>`<button type="button" data-val="${esc(k)}" style="--c:${col(k)}" aria-pressed="${val===k}">${t}</button>`).join("")}</div>`;
+ openSheet(`<h2>${n?"Nueva RE":"Editar RE"}</h2><form id="rf">
+ <div class="g2"><div><label for="r1">Comercial</label><select id="r1">${coms.map(c=>`<option ${c===r.comercial?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
+ <div><label for="r2">Fecha visita</label><input id="r2" type="date" required value="${esc(r.fecha||"")}"></div></div>
+ <div class="g2"><div><label for="r3">Prospecto</label><input id="r3" inputmode="numeric" value="${esc(r.prospecto||"")}"></div>
+ <div><label for="r4">Cliente</label><input id="r4" value="${esc(r.cliente||"")}"></div></div>
+ <label for="r5">Barrio / CP</label><input id="r5" list="zl" value="${esc(r.zona||"")}" placeholder="Leganés, Puente de Vallecas…"><datalist id="zl">${zonas.map(z=>`<option value="${esc(z)}">`).join("")}</datalist>
+ <label for="r6">Dirección</label><input id="r6" value="${esc(r.direccion||"")}">
+ <label>Visita</label>${seg("sv",VIS.map(v=>[v,v]),vis,()=>"var(--ink)")}
+ <label>Estado</label>${seg("se",[...EST.map(e=>[e,e]),["","Sin estado"]],est,k=>ECOL[k]||"var(--noq)")}
+ <label for="r7">Comentarios</label><textarea id="r7" rows="2">${esc(r.comentarios||"")}</textarea>
+ <label for="r8">Oferta y kit</label><input id="r8" value="${esc(r.oferta||"")}">
+ <div class="g2" style="margin-top:14px">${n?`<button type="button" id="cx">Cancelar</button>`:`<button type="button" class="danger" id="del">Borrar RE</button>`}<button class="pri">Guardar</button></div></form>`);
+ const bindSeg=(id,set)=>$("#"+id).querySelectorAll("button").forEach(b=>b.onclick=()=>{set(b.dataset.val);$("#"+id).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+ bindSeg("sv",v=>vis=v);bindSeg("se",v=>est=v);
+ if(n)$("#cx").onclick=closeSheet;
+ else $("#del").onclick=e=>{const b=e.target;if(b.dataset.sure){closeSheet();rows=rows.filter(x=>x.id!==r.id);render();db.doc("res/"+r.id).delete().catch(()=>toast("No se pudo borrar"))}else{b.dataset.sure=1;b.textContent="Toca otra vez para borrar"}};
+ $("#rf").onsubmit=e=>{e.preventDefault();
+  const v={comercial:$("#r1").value,fecha:$("#r2").value,prospecto:$("#r3").value.trim(),cliente:$("#r4").value.trim(),zona:$("#r5").value.trim(),direccion:$("#r6").value.trim(),visita:vis,estado:est,comentarios:$("#r7").value.trim(),oferta:$("#r8").value.trim()};
+  if(!v.fecha)return;closeSheet();
+  if(n){v.creado=new Date().toISOString();const ref=db.collection("res").doc();rows.push({id:ref.id,...v});render();ref.set(v).then(()=>toast("RE guardada")).catch(()=>toast("No se pudo guardar"))}
+  else{v.editado=new Date().toISOString();Object.assign(rows.find(x=>x.id===r.id),v);render();db.doc("res/"+r.id).update(v).catch(()=>toast("No se pudo guardar"))}
+ };
+}
+$("#fab").onclick=()=>{if(!db)return toast("Sin acceso a los datos");reForm(null)};
+
+/* ---------- Ajustes ---------- */
+let cq=Promise.resolve();function saveCfg(patch){Object.assign(cfg,patch);const body=structuredClone(cfg);cq=cq.then(()=>db.doc("config/app").set(body)).catch(()=>toast("No se pudo guardar el ajuste"));return cq}
+async function renderAjustes(){
+ const c=curIdx();const list=[];for(let i=2;i>=-12;i--)list.push(cm(c.y,c.m+i));
+ $("#app").innerHTML=`<h2 class="sec">Meses comerciales</h2>
+ <p class="note">Por defecto cada mes comercial termina el último domingo del mes y empieza el día siguiente al cierre del anterior. Si algún mes es distinto, cambia aquí sus fechas y se guardan para siempre.</p>
+ <div class="card">${list.map(x=>`<div class="mt"><span>${x.name[0].toUpperCase()+x.name.slice(1)}${x.custom?" ✎":""}</span><input type="date" aria-label="Inicio ${x.name}" data-mk="${x.k}" data-f="ini" value="${x.ini}"><input type="date" aria-label="Fin ${x.name}" data-mk="${x.k}" data-f="fin" value="${x.fin}"></div>`).join("")}
+ <button id="mreset" style="margin-top:10px">Volver a la regla automática</button></div>
+ <h2 class="sec">Equipo</h2><p class="note">Nombres que salen al dar de alta una RE, el primero aparece por defecto. Separa con comas.</p>
+ <div class="card"><input id="tm" value="${esc(team().join(", "))}"><button id="tms" style="margin-top:8px">Guardar equipo</button></div>
+ <h2 class="sec">Usuario y contraseña</h2>
+ <div class="card"><p style="margin-top:0">Has entrado como <b>${esc(window.reWho||"")}</b>.</p><p class="note">Desde aquí cambias tu contraseña${window.reAdmin?" y das de alta o quitas usuarios de tu equipo":""}.</p>
+ <div class="g2"><button class="pri" id="acc2">${window.reAdmin?"Contraseña y usuarios":"Cambiar contraseña"}</button><button id="lo2">Cerrar sesión</button></div></div>
+ <h2 class="sec">Instalar en el móvil</h2>
+ <div class="card"><p class="note" style="margin-top:0">${STANDALONE?"Ya la estás usando como app instalada.":"<b>iPhone:</b> ábrela en Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». <b>Android:</b> en Chrome, menú ⋮ y «Instalar aplicación». En el ordenador, Chrome o Edge muestran un botón de instalar en la barra de direcciones."}</p>
+ ${window.reInstallPrompt?`<button class="pri" id="ins2">Instalar app</button>`:""}</div>
+ <h2 class="sec">Respaldo en Excel</h2>
+ <div class="card"><p style="margin-top:0">Último respaldo: <b>${cfg.lastBackup?fmt(cfg.lastBackup,1):"ninguno"}</b>. El Excel lleva la hoja <b>Tabla</b> con todas las REs (mismas columnas que tu archivo) y la hoja <b>Resultados</b> con sus fórmulas.</p>
+ <button class="pri" id="bk2">Descargar Excel ahora</button>
+ <p class="note" style="margin-top:14px">Respaldo automático: cada 7 días, al abrir la app, se guarda sola una copia del Excel en tu repositorio privado <a href="https://github.com/jdcastellano/res-datos/tree/main/respaldos" target="_blank" rel="noopener">res-datos › respaldos</a>.${cfg.lastAuto?" Última copia automática: "+fmt(cfg.lastAuto,1)+".":""}</p></div>`;
+ document.querySelectorAll("[data-mk]").forEach(i=>i.onchange=()=>{const m={...(cfg.months||{})};m[i.dataset.mk]={...(m[i.dataset.mk]||{}),[i.dataset.f]:i.value};saveCfg({months:m});toast("Mes guardado");render()});
+ $("#mreset").onclick=()=>{saveCfg({months:{}});render()};
+ $("#tms").onclick=()=>{const t=$("#tm").value.split(",").map(s=>s.trim()).filter(Boolean);if(t.length){saveCfg({team:t});toast("Equipo guardado")}};
+ $("#bk2").onclick=()=>doBackup(false);
+ if($("#ins2"))$("#ins2").onclick=doInstall;
+ $("#acc2").onclick=()=>window.enAccount&&window.enAccount();
+ $("#lo2").onclick=()=>window.reLogout&&window.reLogout();
+}
+
+/* ---------- Excel ---------- */
+const serial=s=>{const[y,m,d]=s.split("-").map(Number);return(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5};
+function buildXlsx(){
+ if(!window.XLSX)throw new Error("La librería de Excel aún no ha cargado");
+ const X=XLSX,wb=X.utils.book_new();
+ const H=["Comercial","Fecha Visita","Prospecto","Cliente","CP","Dirección","Visita","Estado","Comentarios","Oferta y Kit"];
+ const L=[...rows].sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
+ const ws=X.utils.aoa_to_sheet([H,...L.map(r=>[r.comercial||null,null,/^\d+$/.test(r.prospecto||"")?+r.prospecto:(r.prospecto||null),r.cliente||null,r.zona||null,r.direccion||null,r.visita||null,r.estado||null,r.comentarios||null,r.oferta||null])]);
+ L.forEach((r,i)=>{if(r.fecha)ws[X.utils.encode_cell({r:i+1,c:1})]={t:"n",v:serial(r.fecha),z:"dd/mm/yyyy"}});
+ ws["!cols"]=[12,13,11,18,25,30,12,20,40,40].map(w=>({wch:w}));ws["!autofilter"]={ref:"A1:J"+(L.length+1)};
+ X.utils.book_append_sheet(wb,ws,"Tabla");
+ // Resultados con fórmulas, como en el Excel original
+ const R={},set=(a,v)=>{R[a]=v};const c=curIdx(),m=cm(c.y,c.m);
+ const crit=(row,col,extra)=>`COUNTIFS(Tabla!$B:$B,">="&$C$${row},Tabla!$B:$B,"<="&$D$${row},Tabla!$${col}:$${col},$B{r}${extra||""})`;
+ const block=(top,lab,names,col)=>{set("B"+top,{t:"s",v:"Fechas"});set("C"+top,{t:"n",v:serial(lab.ini),z:"dd/mm/yyyy"});set("D"+top,lab.fin?{t:"n",v:serial(lab.fin),z:"dd/mm/yyyy"}:{t:"n",f:"TODAY()",z:"dd/mm/yyyy"});
+  const h=top+1;[col==="A"?"Comercial":"Zona","Totales","Realizada","Anulada","%Realiz","Instalada","Conv","Conv Real"].forEach((t,i)=>set("BCDEFGHI"[i]+h,{t:"s",v:t}));
+  names.forEach((nm,i)=>{const r=h+1+i,f=s=>s.replace(/\{r\}/g,r);set("B"+r,{t:"s",v:nm});
+   set("C"+r,{t:"n",f:f(crit(top,col))});set("D"+r,{t:"n",f:f(crit(top,col,`,Tabla!$G:$G,$D$${h}`))});set("E"+r,{t:"n",f:f(crit(top,col,`,Tabla!$H:$H,$E$${h}`))});
+   set("F"+r,{t:"n",f:`IFERROR(D${r}/C${r},0)`,z:"0%"});set("G"+r,{t:"n",f:f(crit(top,col,`,Tabla!$H:$H,$G$${h}`))});set("H"+r,{t:"n",f:`IFERROR(G${r}/C${r},0)`,z:"0%"});set("I"+r,{t:"n",f:`IFERROR(G${r}/D${r},0)`,z:"0%"})});
+  const a=h+1,b=h+names.length,t=b+1;["C","D","E","G"].forEach(k=>set(k+t,{t:"n",f:`SUM(${k}${a}:${k}${b})`}));
+  set("F"+t,{t:"n",f:`IFERROR(D${t}/C${t},0)`,z:"0%"});set("H"+t,{t:"n",f:`IFERROR(G${t}/C${t},0)`,z:"0%"});set("I"+t,{t:"n",f:`IFERROR(G${t}/D${t},0)`,z:"0%"});return t};
+ const end=block(2,{ini:m.ini,fin:m.fin},team(),"A");
+ const zs=group(rows,r=>r.zona).filter(g=>g.k!=="(sin dato)").sort((a,b)=>b.n-a.n).map(g=>g.k);
+ const first=rows.reduce((mn,r)=>r.fecha&&r.fecha<mn?r.fecha:mn,"9999");
+ const end2=block(end+2,{ini:first<"9999"?first:today()},zs,"E");
+ R["!ref"]="A1:I"+end2;R["!cols"]=[{wch:3},{wch:28},{wch:11},{wch:11},{wch:10},{wch:9},{wch:10},{wch:8},{wch:10}];
+ X.utils.book_append_sheet(wb,R,"Resultados");
+ return X.write(wb,{type:"array",bookType:"xlsx"});
+}
+async function waitX(){for(let i=0;i<60&&!window.XLSX;i++)await new Promise(r=>setTimeout(r,250));if(!window.XLSX)throw new Error("no se pudo cargar el generador de Excel (¿sin conexión?)")}
+async function doBackup(){
+ try{await waitX();const data=buildXlsx();const name=`REs respaldo ${today()}.xlsx`;
+  const blob=new Blob([data],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const file=typeof File==="function"?new File([blob],name,{type:blob.type}):null;
+  if(file&&STANDALONE&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name})}catch(e){if(e.name==="AbortError")return toast("Cancelado")}}
+  else{const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+  await saveCfg({lastBackup:today()});toast("Respaldo descargado");render()}
+ catch(e){toast("No se pudo crear el Excel: "+(e.message||"error"))}
+}
+async function autoBackup(force){
+ const l=cfg.lastAuto;if(!window.rePutFile||!(force||!l||(pd(today())-pd(l))/864e5>=7))return;
+ try{await waitX();await window.rePutFile(`respaldos/REs respaldo ${today()}.xlsx`,new Uint8Array(buildXlsx()),"Respaldo semanal "+today());
+  await saveCfg({lastAuto:today(),lastBackup:today()});toast("Respaldo semanal guardado en GitHub");render()}
+ catch(e){console.warn("respaldo",e)}
+}
+const ICON_SVG="<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><defs><linearGradient id=\"g1bg\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffffff\"/><stop offset=\"1\" stop-color=\"#e6ebf2\"/></linearGradient><radialGradient id=\"g1b\" cx=\".36\" cy=\".3\" r=\".75\"><stop offset=\"0\" stop-color=\"#7fb4ff\"/><stop offset=\".45\" stop-color=\"#1f6bff\"/><stop offset=\"1\" stop-color=\"#0a2f8f\"/></radialGradient><radialGradient id=\"g1s\" cx=\".5\" cy=\".5\" r=\".5\"><stop offset=\"0\" stop-color=\"#0a2f8f\" stop-opacity=\".28\"/><stop offset=\"1\" stop-color=\"#000\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"g1h\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff\" stop-opacity=\".75\"/><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"/></linearGradient></defs><path d=\"M115 0H397C460.5 0 512 51.5 512 115V397C512 460.5 460.5 512 397 512H115C51.5 512 0 460.5 0 397V115C0 51.5 51.5 0 115 0Z\" fill=\"url(#g1bg)\"/><ellipse cx=\"256\" cy=\"428\" rx=\"150\" ry=\"26\" fill=\"url(#g1s)\"/><circle cx=\"256\" cy=\"246\" r=\"170\" fill=\"url(#g1b)\"/><ellipse cx=\"240\" cy=\"140\" rx=\"100\" ry=\"50\" fill=\"url(#g1h)\" opacity=\".8\"/><text x=\"256\" y=\"300\" text-anchor=\"middle\" font-size=\"156\" fill=\"#fff\" style=\"font-family:'SF Pro Display','Helvetica Neue',Arial,sans-serif;font-weight:800;letter-spacing:-4px\" filter=\"drop-shadow(0 4px 6px rgba(0,20,80,.5))\">RE</text></svg>";const ICON_URL="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(ICON_SVG);$("#logo").src=ICON_URL;
+function drawIcon(){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=512;c.getContext("2d").drawImage(im,0,0,512,512);res(c.toDataURL("image/png"))};im.onerror=()=>res(null);im.src=ICON_URL})}
+
+/* ---------- Instalación ---------- */
+const STANDALONE=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+async function doInstall(){const p=window.reInstallPrompt;if(p){window.reInstallPrompt=null;p.prompt();try{const r=await p.userChoice;if(r.outcome==="accepted")toast("Instalando la app…")}catch(e){}$("#hins").hidden=true;if(view==="ajustes")render()}else go("ajustes")}
+$("#hins").onclick=doInstall;$("#hins").hidden=!window.reInstallPrompt||STANDALONE;
+window.addEventListener("re-install",()=>{$("#hins").hidden=STANDALONE;if(view==="ajustes")render()});
+window.enApp={open:openSheet,close:closeSheet,toast};
+/* ---------- Arranque ---------- */
+const go=v=>{view=v;location.hash=v==="portada"?"":v;render();scrollTo(0,0)};
+["portada","resultados","ajustes"].forEach(v=>$("#t-"+v).onclick=()=>go(v));
+const route=()=>{const h=location.hash.slice(1);view=["resultados","ajustes"].includes(h)?h:"portada";render()};
+window.addEventListener("hashchange",route);route();
+(async()=>{
+ const tm=setTimeout(()=>{if(!loaded){loaded=true;render();toast("No se pueden cargar los datos todavía")}},10000);
+ try{db=await claude.use("db")}catch(e){db=null}
+ if(!db){clearTimeout(tm);loaded=true;render();return}
+ let gotR=false,gotC=false;const ready=()=>{if(gotR&&gotC&&!loaded){loaded=true;clearTimeout(tm);render();autoBackup(false)}else if(loaded)render()};
+ db.doc("config/app").onSnapshot(d=>{cfg=d.exists?structuredClone(d.data()):{};gotC=true;ready()},()=>{gotC=true;ready()});
+ db.collection("res").onSnapshot(s=>{rows=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata||!s.metadata.fromCache||s.size)gotR=true;ready()},()=>{gotR=true;ready();toast("Error cargando las REs")});
+})();
+}
+</script>
+<script>
+{
+/* REs de los Pitufos: inicio de sesión y guardado en GitHub (mismo sistema que Entregas).
+   - usuarios.json (repo público de la app): cada usuario guarda el permiso de GitHub cifrado con su contraseña.
+   - Datos en el repo privado res-datos: res.json (todas las REs), config.json (ajustes) y respaldos/ (Excel semanal). */
+const OWNER='jdcastellano',APPREPO='res',DATAREPO='res-datos';
+const API=r=>'https://api.github.com/repos/'+OWNER+'/'+r+'/contents/';
+const enc=new TextEncoder(),dec=new TextDecoder(),S=crypto.subtle,G=document.getElementById('gatebox');
+const b64=b=>{b=new Uint8Array(b);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(String(s).replace(/\s/g,'')),c=>c.charCodeAt(0));
+const escH=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const v=id=>document.getElementById(id).value;
+const norm=u=>String(u||'').trim().toLowerCase();
+const ITER=600000,SESS='re-sesion',PEND='re-pend',COPY='re-copia:';
+let PAT=null,ME=null,USERS={},USHA=null;
+
+async function pwKey(user,pass,salt){const base=await S.importKey('raw',enc.encode(norm(user)+'\n'+pass),'PBKDF2',false,['deriveKey']);
+  return S.deriveKey({name:'PBKDF2',salt,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(user,pass,pat){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await S.encrypt({name:'AES-GCM',iv},await pwKey(user,pass,salt),enc.encode(JSON.stringify({pat})));
+  return{salt:b64(salt),iv:b64(iv),ct:b64(ct)}}
+async function unseal(user,pass,e){const k=await pwKey(user,pass,ub64(e.salt));return JSON.parse(dec.decode(await S.decrypt({name:'AES-GCM',iv:ub64(e.iv)},k,ub64(e.ct)))).pat}
+
+const H=acc=>({'Authorization':'Bearer '+PAT,'Accept':acc||'application/vnd.github.object+json','X-GitHub-Api-Version':'2022-11-28'});
+async function ghRead(repo,path,tok){
+  const h=tok?{'Authorization':'Bearer '+tok,'Accept':'application/vnd.github.object+json'}:H();
+  const r=await fetch(API(repo)+path+'?ref=main',{headers:h,cache:'no-store'});
+  if(r.status===404)return{sha:null,data:null,status:404};
+  if(!r.ok)throw Object.assign(new Error('GitHub '+r.status),{status:r.status});
+  const o=await r.json();let txt=o.content&&o.encoding==='base64'?dec.decode(ub64(o.content)):null;
+  if(txt===null){const rr=await fetch(API(repo)+path+'?ref=main',{headers:{...(tok?{'Authorization':'Bearer '+tok}:H()),'Accept':'application/vnd.github.raw+json'},cache:'no-store'});txt=await rr.text()}
+  return{sha:o.sha,data:JSON.parse(txt||'{}'),status:200}}
+async function ghWrite(repo,path,data,sha,msg){
+  const r=await fetch(API(repo)+path,{method:'PUT',headers:{...H('application/vnd.github+json'),'Content-Type':'application/json'},
+    body:JSON.stringify({message:msg,branch:'main',content:b64(enc.encode(JSON.stringify(data))),...(sha?{sha}:{})})});
+  if(r.ok){const o=await r.json();return{ok:true,sha:o.content&&o.content.sha}}
+  return{ok:false,status:r.status}}
+
+/* ---------- Usuarios ---------- */
+async function loadUsers(){
+  try{const r=await fetch('usuarios.json?t='+Date.now(),{cache:'no-store'});USERS=r.ok?await r.json():{}}catch(e){USERS={}}
+  if(!USERS||typeof USERS!=='object')USERS={}}
+async function saveUsers(mut,msg){ // lee la última versión del repo de la app, aplica el cambio y la guarda
+  for(let n=0;n<4;n++){const cur=await ghRead(APPREPO,'usuarios.json');const next=mut({...(cur.data||{})});
+    const w=await ghWrite(APPREPO,'usuarios.json',next,cur.sha,msg);if(w.ok){USERS=next;return true}
+    if(w.status===401||w.status===403||w.status===404)throw new Error('El permiso de GitHub no puede escribir en '+OWNER+'/'+APPREPO+'.');}
+  throw new Error('No se pudo guardar. Prueba otra vez.')}
+
+/* ---------- Datos (shim de claude.use("db")) ---------- */
+const FILES={},SUBS={},docSubs=[];
+const fileOf=col=>{if(col==='res')return'res.json';if(col==='config')return'config.json';throw new TypeError('Colección no soportada: '+col)};
+const pend=()=>{try{return JSON.parse(localStorage.getItem(PEND))||{}}catch(e){return{}}};
+const setPend=P=>{try{localStorage.setItem(PEND,JSON.stringify(P))}catch(e){}};
+function view(file){const base={...((FILES[file]&&FILES[file].data)||{})};const P=pend()[file]||{};for(const k in P){if(P[k]===null)delete base[k];else base[k]=P[k]}return base}
+function snap(file){const d=view(file);const ids=Object.keys(d).sort();const docs=ids.map(id=>({id,exists:true,data:()=>d[id],metadata:{fromCache:!FILES[file]||!FILES[file].net,hasPendingWrites:false}}));
+  return{docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:!FILES[file]||!FILES[file].net,hasPendingWrites:false}}}
+function notify(file){(SUBS[file]||[]).forEach(s=>{try{s.next(snap(file))}catch(e){console.error(e)}})}
+async function refresh(file){
+  try{const r=await ghRead(DATAREPO,file);FILES[file]={sha:r.sha,data:r.data||{},net:true};try{localStorage.setItem(COPY+file,JSON.stringify(r.data||{}))}catch(e){}}
+  catch(e){if(!FILES[file]){let c=null;try{c=JSON.parse(localStorage.getItem(COPY+file))}catch(x){}FILES[file]={sha:null,data:c||{},net:false}}
+    if(e.status===401)status('El permiso de GitHub ha caducado o se ha retirado. Avisa al administrador.','error');else status('Sin conexión: trabajando con la copia del móvil.','error')}
+  notify(file)}
+let flushing=false;
+async function flush(){if(flushing||!PAT)return;const P0=pend();const files=Object.keys(P0);if(!files.length){status('');return}flushing=true;
+  try{for(const file of files){const ops=P0[file];let done=false;
+      for(let n=0;n<5&&!done;n++){const cur=await ghRead(DATAREPO,file);const next={...(cur.data||{})};
+        for(const k in ops){if(ops[k]===null)delete next[k];else next[k]=ops[k]}
+        const w=await ghWrite(DATAREPO,file,next,cur.sha,'Cambio de '+ME+' en '+file);
+        if(w.ok){FILES[file]={sha:w.sha,data:next,net:true};try{localStorage.setItem(COPY+file,JSON.stringify(next))}catch(e){}
+          const now=pend();const po=now[file]||{};for(const k in ops){if(JSON.stringify(po[k])===JSON.stringify(ops[k]))delete po[k]}
+          if(Object.keys(po).length)now[file]=po;else delete now[file];setPend(now);done=true;notify(file)}
+        else if(w.status!==409&&w.status!==422)throw Object.assign(new Error('GitHub '+w.status),{status:w.status})}
+      if(!done)throw new Error('conflicto')}
+    status('')}
+  catch(e){status(e.status===401||e.status===403?'GitHub no acepta el permiso. Avisa al administrador.':'Cambios guardados en el móvil; se subirán cuando haya conexión.','error')}
+  flushing=false;if(Object.keys(pend()).length)setTimeout(flush,4000)}
+function queue(file,key,data){const P=pend();P[file]=P[file]||{};P[file][key]=data;setPend(P);notify(file);setTimeout(flush,300)}
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function docRef(path){const p=path.split('/');const key=p.pop();const col=p.join('/');const file=fileOf(col);
+  return{id:key,path,
+    get:async()=>{if(!FILES[file])await refresh(file);const d=view(file)[key];return{id:key,exists:d!==undefined,data:()=>d,metadata:{fromCache:false}}},
+    set:async data=>queue(file,key,JSON.parse(JSON.stringify(data))),
+    update:async data=>{const d=view(file)[key];if(d===undefined)throw{code:'invalid_argument',message:'no existe'};queue(file,key,{...d,...JSON.parse(JSON.stringify(data))})},
+    delete:async()=>queue(file,key,null),
+    onSnapshot:(next)=>{const s={next:()=>{const d=view(file)[key];next({id:key,exists:d!==undefined,data:()=>d,metadata:{fromCache:false}})}};(SUBS[file]=SUBS[file]||[]).push(s);if(FILES[file])s.next();else refresh(file);return()=>{SUBS[file]=(SUBS[file]||[]).filter(x=>x!==s)}},
+    collection:sub=>colRef(path+'/'+sub)}}
+function colRef(col){const file=fileOf(col);
+  const q={path:col,
+    doc:id=>docRef(col+'/'+(id||rid())),
+    add:async data=>{const r=docRef(col+'/'+rid());await r.set(data);return r},
+    get:async()=>{if(!FILES[file])await refresh(file);return snap(file)},
+    onSnapshot:(next,err)=>{const s={next};(SUBS[file]=SUBS[file]||[]).push(s);if(FILES[file])setTimeout(()=>next(snap(file)),0);else refresh(file);return()=>{SUBS[file]=(SUBS[file]||[]).filter(x=>x!==s)}},
+    where:()=>q,orderBy:()=>q,limit:()=>q};
+  return q}
+const DB={doc:docRef,collection:colRef};
+/* fichero binario (respaldo Excel) en el repo de datos */
+window.rePutFile=async(path,bytes,msg)=>{if(!PAT)throw new Error('sin sesión');const url=API(DATAREPO)+path.split('/').map(encodeURIComponent).join('/');
+  let sha=null;const g=await fetch(url+'?ref=main',{headers:H(),cache:'no-store'});if(g.ok)sha=(await g.json()).sha;
+  const r=await fetch(url,{method:'PUT',headers:{...H('application/vnd.github+json'),'Content-Type':'application/json'},body:JSON.stringify({message:msg,branch:'main',content:b64(bytes),...(sha?{sha}:{})})});
+  if(!r.ok)throw new Error('GitHub '+r.status)};
+const USER={id:async()=>ME,me:async()=>({id:ME,name:ME}),profiles:async ids=>Object.fromEntries((ids||[]).map(i=>[i,{id:i,name:(USERS[norm(i)]&&USERS[norm(i)].name)||i}])),
+  isOwner:async()=>!!(USERS[norm(ME)]&&USERS[norm(ME)].admin),canEdit:async()=>true,can:async()=>true};
+window.claude={use:async k=>k==='db'?DB:k==='user'?USER:null};
+
+/* refresco periódico para ver los cambios de los compañeros */
+let last=Date.now();
+function refreshAll(){last=Date.now();Object.keys(SUBS).forEach(f=>{if((SUBS[f]||[]).length)refresh(f)});flush()}
+setInterval(()=>{if(PAT&&document.visibilityState==='visible'&&!flushing&&Date.now()-last>40000)refreshAll()},10000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&PAT&&Date.now()-last>15000)refreshAll()});
+addEventListener('online',()=>{if(PAT)flush()});
+function status(msg,st){const u=document.getElementById('upd');if(!u)return;u.textContent=msg||'';u.hidden=!msg;u.dataset.st=st||''}
+
+/* ---------- Pantallas de acceso ---------- */
+const CAB='<img class="mark" src="icon-192.png" alt=""><h1>REs de los Pitufos</h1>';
+function gate(html){G.innerHTML=html}
+const TOKHELP=`<details><summary>Cómo crear el permiso de GitHub</summary><ol><li>En github.com: Settings › Developer settings › Personal access tokens › Fine-grained tokens › Generate new token.</li><li>Expiration: la más larga que te deje.</li><li>Repository access: Only select repositories › <b>${OWNER}/${DATAREPO}</b> y <b>${OWNER}/${APPREPO}</b>.</li><li>Permissions › Repository permissions › Contents: <b>Read and write</b>. Nada más.</li><li>Generate token, cópialo y pégalo aquí.</li></ol></details>`;
+function showSetup(msg){gate(CAB+`<p>Primera vez: crea el usuario administrador. Después podrás crear los usuarios de tu equipo desde la app.</p>
+<form id="f"><label for="u">Usuario</label><input id="u" autocomplete="username" required maxlength="40">
+<label for="p">Contraseña (mínimo 10 caracteres)</label><input id="p" type="password" autocomplete="new-password" minlength="10" required>
+<label for="p2">Repite la contraseña</label><input id="p2" type="password" autocomplete="new-password" required>
+<label for="t">Permiso de GitHub (token)</label><input id="t" autocomplete="off" required>${TOKHELP}
+<div class="err" id="e">${msg?escH(msg):''}</div><button>Crear administrador</button></form>`);
+  document.getElementById('f').onsubmit=async ev=>{ev.preventDefault();const u=v('u').trim(),p=v('p'),t=v('t').trim(),e=document.getElementById('e');
+    if(p!==v('p2'))return e.textContent='Las contraseñas no coinciden.';if(p.length<10)return e.textContent='La contraseña necesita al menos 10 caracteres.';
+    e.textContent='Comprobando el permiso…';
+    try{for(const repo of[DATAREPO,APPREPO]){const r=await fetch(API(repo),{headers:{'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json'},cache:'no-store'});
+        if(r.status===401)return e.textContent='GitHub no reconoce ese token. Cópialo de nuevo.';
+        if(!r.ok)return e.textContent='El token no da acceso a '+OWNER+'/'+repo+'. Revisa que lo hayas elegido y que tenga Contents: Read and write.'}
+      PAT=t;ME=u;e.textContent='Guardando…';const entry={name:u,admin:true,...await seal(u,p,t)};
+      await saveUsers(x=>({...x,[norm(u)]:entry}),'Alta de administrador '+u);begin(true)}
+    catch(x){PAT=null;e.textContent=x.message||'Sin conexión con GitHub.'}}}
+function showLogin(msg){gate(CAB+`<p>Entra con tu usuario y contraseña.</p><form id="f"><label for="u">Usuario</label><input id="u" autocomplete="username" required>
+<label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password" required>
+<label class="chk"><input type="checkbox" id="keep" checked> Mantener la sesión en este móvil</label>
+<div class="err" id="e">${msg?escH(msg):''}</div><button>Entrar</button></form>`);
+  document.getElementById('f').onsubmit=async ev=>{ev.preventDefault();const e=document.getElementById('e');e.textContent='Abriendo…';
+    await loadUsers();const entry=USERS[norm(v('u'))];if(!entry)return e.textContent='Usuario o contraseña incorrectos.';
+    try{PAT=await unseal(v('u'),v('p'),entry);ME=entry.name}catch(x){return e.textContent='Usuario o contraseña incorrectos.'}
+    begin(document.getElementById('keep').checked)}}
+function begin(keep){
+  try{const s=JSON.stringify({pat:PAT,me:ME,t:Date.now(),keep:!!keep});if(keep)localStorage.setItem(SESS,s);else{sessionStorage.setItem(SESS,s);localStorage.removeItem(SESS)}}catch(e){}
+  window.reWho=ME;window.reAdmin=!!(USERS[norm(ME)]&&USERS[norm(ME)].admin);document.body.classList.remove('locked');const g=document.getElementById('gate');if(g)g.remove();
+  const sc=document.createElement('script');sc.textContent=document.getElementById('appjs').textContent;document.body.appendChild(sc);
+  setTimeout(flush,1500)}
+window.reLogout=()=>logout();function logout(){try{localStorage.removeItem(SESS);sessionStorage.removeItem(SESS)}catch(e){}location.reload()}
+
+/* ---------- Menú de cuenta y gestión de usuarios ---------- */
+window.enAccount=async()=>{const A=window.enApp;if(!A)return;await loadUsers();const me=USERS[norm(ME)]||{};const admin=!!me.admin;
+  const list=Object.entries(USERS).sort((a,b)=>a[1].name.localeCompare(b[1].name,'es'));
+  A.open(`<h2>${escH(ME)}</h2><p class="note">${admin?'Administrador':'Usuario'}</p>
+  ${admin?`<h3 style="font-size:17px;margin:14px 0 6px">Usuarios</h3>
+   ${list.map(([k,u])=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span>${escH(u.name)}${u.admin?' · admin':''}</span>${k!==norm(ME)?`<button class="chip danger" data-del="${escH(k)}">Quitar</button>`:''}</div>`).join('')}
+   <form id="nu" style="margin-top:8px"><div class="g2"><div><label for="nu1">Nuevo usuario</label><input id="nu1" required maxlength="40"></div>
+   <div><label for="nu2">Contraseña (mín. 10)</label><input id="nu2" required minlength="10" autocomplete="new-password"></div></div>
+   <label class="chk"><input type="checkbox" id="nu3"> Administrador (puede crear y quitar usuarios)</label>
+   <button class="big pri" style="width:100%;margin-top:8px">Crear usuario</button></form>
+   <p class="note">Apunta la contraseña y pásasela a quien vaya a usarla. Si alguien deja el equipo, quítalo y genera un permiso de GitHub nuevo (el antiguo lo conocía).</p>`:''}
+  <h3 style="font-size:17px;margin:14px 0 6px">Cambiar mi contraseña</h3>
+  <form id="cp"><div class="g2"><input id="cp1" type="password" placeholder="Nueva contraseña" minlength="10" required autocomplete="new-password"><button class="big">Cambiar</button></div></form>
+  <div class="g2" style="margin-top:16px"><button class="big" id="rf">Actualizar datos</button><button class="big danger" id="lo">Cerrar sesión</button></div>`);
+  const run=async(fn,ok)=>{try{await fn();A.toast(ok);window.enAccount()}catch(e){A.toast(e.message||'Error')}};
+  document.getElementById('lo').onclick=logout;
+  document.getElementById('rf').onclick=()=>{refreshAll();A.close();A.toast('Actualizando…')};
+  document.getElementById('cp').onsubmit=ev=>{ev.preventDefault();const p=v('cp1');if(p.length<10)return A.toast('Mínimo 10 caracteres');
+    run(async()=>{const e={...me,name:ME,...await seal(ME,p,PAT)};await saveUsers(x=>({...x,[norm(ME)]:e}),'Cambio de contraseña de '+ME)},'Contraseña cambiada')};
+  if(!admin)return;
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Seguro?';return}
+    const k=b.dataset.del;run(()=>saveUsers(x=>{delete x[k];return x},'Baja de '+k),'Usuario quitado')});
+  document.getElementById('nu').onsubmit=ev=>{ev.preventDefault();const u=v('nu1').trim(),p=v('nu2');
+    if(!u)return;if(p.length<10)return A.toast('La contraseña necesita 10 caracteres');if(USERS[norm(u)])return A.toast('Ese usuario ya existe');
+    run(async()=>{const e={name:u,admin:document.getElementById('nu3').checked,...await seal(u,p,PAT)};await saveUsers(x=>({...x,[norm(u)]:e}),'Alta de '+u)},'Usuario creado: ya puede entrar')};
+};
+
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.reInstallPrompt=e;dispatchEvent(new Event('re-install'))});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{let s=null;try{s=JSON.parse(localStorage.getItem(SESS)||sessionStorage.getItem(SESS))}catch(e){}
+  await loadUsers();
+  if(s&&s.pat&&s.me&&USERS[norm(s.me)]&&(s.keep?Date.now()-s.t<30*864e5:Date.now()-s.t<12*3600e3)){PAT=s.pat;ME=s.me;begin(s.keep);return}
+  if(s&&s.me&&!USERS[norm(s.me)]&&Object.keys(USERS).length){try{localStorage.removeItem(SESS)}catch(e){}}
+  Object.keys(USERS).length?showLogin():showSetup()})();
+}
+</script>
+</body>
+</html>
