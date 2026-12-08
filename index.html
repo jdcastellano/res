@@ -82,6 +82,7 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 th{font-size:13px;color:var(--mut);font-weight:600}
 th button{min-height:32px;padding:0 4px;border:0;background:none;color:inherit;font:inherit}
 tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
+.ls{display:none}.gtag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px;min-width:60px}.bar i{display:block;height:100%;background:var(--ins)}
 .mrow{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
 .mtrack{position:relative;height:24px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:6px}
@@ -96,11 +97,11 @@ tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
 @media(max-width:600px){header{padding:8px 12px}header h1{font-size:19px}.tabs{width:100%}.tabs .tab{flex:1;padding:0 8px}
 .kpis .k:nth-child(2){grid-column:span 2}.k{min-height:76px;padding:8px 10px}
 .card{padding:10px}.re{grid-template-columns:50px minmax(0,1fr) auto;gap:8px;padding:10px}.re h3{font-size:16px}
-.rt thead{display:none}.rt,.rt tbody{display:block}.rt tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
-.rt td{display:block;border:0;padding:4px 6px;text-align:left;white-space:normal;border-radius:8px;font-size:15px;font-weight:700}
-.rt td::before{content:attr(data-l);display:block;font-size:12px;font-weight:400;color:var(--mut)}
-.rt td:first-child{grid-column:1/-1;font-size:17px;font-weight:800;padding-bottom:0}.rt td:first-child::before{display:none}
-.rt tr.tot td{border-top:0}.rt tr.tot{border-top:2px solid var(--ink)}.rt small.note{font-weight:400}
+.rt{font-size:13px;letter-spacing:-.2px}.rt th,.rt td{padding:8px 2px}.rt th button{font-size:11px;padding:0;min-height:30px;letter-spacing:-.2px}.sortc>.note{display:none}
+.rt .lf{display:none}.rt .ls{display:inline}.rt td small.note,.rt .bar{display:none}
+.rt th:first-child,.rt td:first-child{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:4px;font-weight:700}
+.rt td:not(:first-child){font-variant-numeric:tabular-nums}.rt tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
+.kpis{gap:6px}.k{min-height:62px;padding:7px 9px;border-top-width:4px}.k b{font-size:24px}.k span{font-size:12px}.k small{font-size:11px;line-height:1.25}
 table{font-size:13px}th,td{padding:7px 5px}.mrow{grid-template-columns:78px minmax(0,1fr) 52px}.mt{grid-template-columns:1fr 1fr;}.mt span{grid-column:1/-1;font-weight:600}}
 .lock{position:fixed;inset:0;z-index:40;background:var(--ink);display:flex;align-items:center;justify-content:center;padding:20px}.lock[hidden]{display:none}.lbox{background:var(--bg);border-radius:20px;padding:24px;width:100%;max-width:360px;text-align:center}.lbox .logo{width:72px;height:72px;border-radius:16px}.lbox h2{margin:10px 0 4px}.lbox label{text-align:left}.ck{display:flex!important;gap:8px;align-items:center;margin:12px 0!important}.ck input{width:20px;min-height:20px}.ibtn{background:var(--acc);color:#fff;border-color:var(--acc);min-height:38px}
 #gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 20px 24px;overflow:auto}
@@ -147,7 +148,7 @@ const fmt=(s,y)=>s?pd(s).toLocaleDateString("es-ES",y?{day:"numeric",month:"shor
 const pct=(a,b)=>b?Math.round(a/b*1000)/10+"%":"–";
 const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 let db=null,dl=null,desk=null,rows=[],cfg={},loaded=false,view="portada",per="cur",custom={ini:"",fin:""};
-let F={q:"",vis:"",est:"",com:"",zona:""},shown=150,sortZ={k:"n",d:-1},sortC={k:"n",d:-1},ordL="fd";
+let F={q:"",vis:"",est:"",com:"",zona:"",gua:false},shown=150,sortZ={k:"n",d:-1},sortC={k:"n",d:-1},ordL="fd";
 try{per=localStorage.getItem("re-per")||"cur"}catch(e){}
 function toast(m){const t=document.createElement("div");t.textContent=m;t.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#10223a;color:#fff;padding:10px 16px;border-radius:10px;z-index:30;font-size:15px;max-width:90vw";document.body.append(t);setTimeout(()=>t.remove(),2800)}
 const team=()=>Array.isArray(cfg.team)&&cfg.team.length?cfg.team:TEAM0;
@@ -169,9 +170,18 @@ function range(p){const c=curIdx();
  if(p==="cus")return{ini:custom.ini||"0000",fin:custom.fin||"9999",t:"Periodo personalizado"};
  const y=+p;const a=cm(y,0),b=cm(y,11);return{ini:a.ini,fin:b.fin,t:"Año comercial "+y};
 }
+/* ---------- Guardia: sábados, domingos y festivos (Madrid capital por defecto, editable en Ajustes) ---------- */
+const FEST0=["2024-01-01","2024-03-28","2024-03-29","2024-05-01","2024-05-02","2024-05-15","2024-07-25","2024-08-15","2024-11-01","2024-12-06","2024-12-09","2024-12-25",
+"2025-01-01","2025-01-06","2025-04-17","2025-04-18","2025-05-01","2025-05-02","2025-05-15","2025-07-25","2025-08-15","2025-11-10","2025-12-08","2025-12-25",
+"2026-01-01","2026-01-06","2026-04-02","2026-04-03","2026-05-01","2026-05-15","2026-10-12","2026-11-02","2026-11-09","2026-12-07","2026-12-08","2026-12-25",
+"2027-01-01","2027-01-06","2027-03-19","2027-03-25","2027-03-26","2027-08-16","2027-10-12","2027-11-01","2027-11-09","2027-12-06","2027-12-08"];
+let _fk=0,_fs=null;const fest=()=>{const k=cfg.festivos;if(!_fs||_fk!==k){_fk=k;_fs=new Set(Array.isArray(k)?k:FEST0)}return _fs};
+const festList=()=>[...fest()].sort();
+const autoG=f=>{if(!f)return false;const d=pd(f).getDay();return d===0||d===6||fest().has(f)};
+const isG=r=>typeof r.guardia==="boolean"?r.guardia:autoG(r.fecha);
 const inPer=()=>{const r=range(per);return rows.filter(x=>x.fecha>=r.ini&&x.fecha<=r.fin)};
-function stats(a){const s={n:a.length,vis:0,ins:0,pen:0,anu:0,noq:0,nov:0,por:0};
- a.forEach(r=>{if(r.visita==="Realizada")s.vis++;if(r.visita==="Por realizar")s.por++;const e=r.estado;if(e==="Instalada")s.ins++;else if(e==="Pendiente Respuesta")s.pen++;else if(e==="Anulada")s.anu++;else if(e==="No la quiere")s.noq++;else if(e==="No Viable")s.nov++});return s}
+function stats(a){const s={n:a.length,vis:0,ins:0,pen:0,anu:0,noq:0,nov:0,por:0,gua:0};
+ a.forEach(r=>{if(isG(r))s.gua++;if(r.visita==="Realizada")s.vis++;if(r.visita==="Por realizar")s.por++;const e=r.estado;if(e==="Instalada")s.ins++;else if(e==="Pendiente Respuesta")s.pen++;else if(e==="Anulada")s.anu++;else if(e==="No la quiere")s.noq++;else if(e==="No Viable")s.nov++});return s}
 
 /* ---------- Render ---------- */
 function render(){
@@ -197,7 +207,7 @@ function renderPortada(){
  const K=(lab,v,est,c,sub)=>`<button class="k" style="--c:${c}" data-k="${est}" aria-pressed="${F.est===est&&est!==""}"><span>${lab}</span><b>${v}</b><small>${sub||"&nbsp;"}</small></button>`;
  let h=backupDue()?`<div class="warn"><p><b>Toca el respaldo semanal.</b> ${cfg.lastBackup?"Último: "+fmt(cfg.lastBackup,1)+".":"Aún no has hecho ninguno."} Descarga el Excel con todas las REs.</p><button class="pri" id="bk">Descargar Excel</button></div>`:"";
  h+=`<div class="kpis"><div class="k big"><span>Conversión</span><b>${pct(s.ins,s.n)}</b><small>${s.ins} instaladas de ${s.n} asignadas</small></div>
- ${K("Asignadas",s.n,"","var(--ink)",s.por?s.por+" por realizar":"")}${K("Instaladas",s.ins,"Instalada","var(--ins)")}${K("Pendiente respuesta",s.pen,"Pendiente Respuesta","var(--pen)")}${K("No la quieren",s.noq,"No la quiere","var(--noq)")}${K("Anuladas",s.anu,"Anulada","var(--anu)",s.nov?s.nov+" no viables":"")}</div>`;
+ ${K("Asignadas",s.n,"","var(--ink)",[s.gua?s.gua+" en Guardia":"",s.por?s.por+" por realizar":""].filter(Boolean).join(" · "))}${K("Instaladas",s.ins,"Instalada","var(--ins)")}${K("Pendiente respuesta",s.pen,"Pendiente Respuesta","var(--pen)")}${K("No la quieren",s.noq,"No la quiere","var(--noq)")}${K("Anuladas",s.anu,"Anulada","var(--anu)",s.nov?s.nov+" no viables":"")}</div>`;
  const zonas=[...new Set(a.map(r=>r.zona||"").filter(Boolean))].sort((x,y)=>x.localeCompare(y,"es"));
  const coms=[...new Set([...team(),...a.map(r=>r.comercial).filter(Boolean)])];
  h+=`<div class="filt"><div class="q"><label for="fq">Buscar</label><input id="fq" type="search" placeholder="Cliente, dirección, prospecto…" value="${esc(F.q)}"></div>
@@ -205,20 +215,20 @@ function renderPortada(){
  <div><label for="fc">Comercial</label><select id="fc"><option value="">Todos</option>${coms.map(c=>`<option ${F.com===c?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
  <div><label for="fo">Ordenar por</label><select id="fo">${[["fd","Fecha: recientes"],["fa","Fecha: antiguas"],["es","Estado"],["co","Comercial"]].map(([k,t])=>`<option value="${k}" ${ordL===k?"selected":""}>${t}</option>`).join("")}</select></div>
  <div><label for="fz">Barrio / CP</label><select id="fz"><option value="">Todos</option>${zonas.map(z=>`<option ${F.zona===z?"selected":""}>${esc(z)}</option>`).join("")}</select></div></div>
- <div class="chips" style="margin-top:10px" role="group" aria-label="Visita">${[["","Todas las visitas"],["Realizada","Realizadas"],["No Realizada","No realizadas"],["Por realizar","Por realizar"]].map(([k,t])=>`<button class="chip" data-v="${k}" aria-pressed="${F.vis===k}">${t}</button>`).join("")}</div>`;
+ <div class="chips" style="margin-top:10px" role="group" aria-label="Visita">${[["","Todas las visitas"],["Realizada","Realizadas"],["No Realizada","No realizadas"],["Por realizar","Por realizar"]].map(([k,t])=>`<button class="chip" data-v="${k}" aria-pressed="${F.vis===k}">${t}</button>`).join("")}<button class="chip" id="fg" aria-pressed="${F.gua}">En Guardia</button></div>`;
  const q=norm(F.q);
- const L=a.filter(r=>(!F.vis||r.visita===F.vis)&&(!F.est||(F.est==="Sin estado"?!r.estado:r.estado===F.est))&&(!F.com||r.comercial===F.com)&&(!F.zona||r.zona===F.zona)&&(!q||norm([r.cliente,r.direccion,r.prospecto,r.zona,r.comentarios,r.oferta,r.comercial].join(" ")).includes(q)))
+ const L=a.filter(r=>(!F.vis||r.visita===F.vis)&&(!F.gua||isG(r))&&(!F.est||(F.est==="Sin estado"?!r.estado:r.estado===F.est))&&(!F.com||r.comercial===F.com)&&(!F.zona||r.zona===F.zona)&&(!q||norm([r.cliente,r.direccion,r.prospecto,r.zona,r.comentarios,r.oferta,r.comercial].join(" ")).includes(q)))
   .sort((x,y)=>{const fd=(y.fecha||"").localeCompare(x.fecha||"")||(y.creado||"").localeCompare(x.creado||"");if(ordL==="fa")return -fd;if(ordL==="es"){const o=e=>{const i=EST.indexOf(e);return i<0?9:i};return o(x.estado)-o(y.estado)||fd}if(ordL==="co")return(x.comercial||"").localeCompare(y.comercial||"","es")||fd;return fd});
  h+=`<p class="note">${L.length} RE${L.length===1?"":"s"} en la lista${L.length!==a.length?" (de "+a.length+" en el periodo)":""}</p>`;
  h+=L.length?L.slice(0,shown).map(r=>{const d=r.fecha?pd(r.fecha):null;return`<button class="re card" data-id="${esc(r.id)}"><span class="dt">${d?`<b>${d.getDate()}</b>${MES[d.getMonth()].slice(0,3)} ${String(d.getFullYear()).slice(2)}`:"–"}</span>
   <span><h3>${esc(r.cliente||"Sin nombre")}</h3><span class="m" style="display:block">${esc([r.zona,r.direccion].filter(Boolean).join(" · ")||"Sin dirección")}</span><span class="m" style="display:block">${esc(r.comercial||"")}${r.prospecto?" · #"+esc(r.prospecto):""}</span>${r.comentarios?`<span class="o" style="display:block">${esc(r.comentarios)}</span>`:""}</span>
-  <span class="pills"><span class="pill ${r.estado?"":"out"}" style="--c:${ECOL[r.estado]||"var(--noq)"}">${esc(r.estado||"Sin estado")}</span><span class="pill out">${esc(r.visita||"Visita ?")}</span></span></button>`}).join("")
+  <span class="pills"><span class="pill ${r.estado?"":"out"}" style="--c:${ECOL[r.estado]||"var(--noq)"}">${esc(r.estado||"Sin estado")}</span><span class="pill out">${esc(r.visita||"Visita ?")}</span>${isG(r)?`<span class="gtag">Guardia</span>`:""}</span></button>`}).join("")
   +(L.length>shown?`<button id="more" style="width:100%">Ver ${Math.min(150,L.length-shown)} más</button>`:""):`<p class="empty">${a.length?"Ninguna RE coincide con los filtros.":"No hay REs en este periodo todavía. Añade la primera con “+ Nueva RE”."}</p>`;
  $("#app").innerHTML=h;
  if($("#bk"))$("#bk").onclick=()=>doBackup(false);
  document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{F.est=F.est===b.dataset.k?"":b.dataset.k;render()});
  document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{F.vis=b.dataset.v;render()});
- $("#fe").onchange=e=>{F.est=e.target.value;render()};$("#fc").onchange=e=>{F.com=e.target.value;render()};$("#fz").onchange=e=>{F.zona=e.target.value;render()};$("#fo").onchange=e=>{ordL=e.target.value;render()};
+ $("#fg").onclick=()=>{F.gua=!F.gua;render()};$("#fe").onchange=e=>{F.est=e.target.value;render()};$("#fc").onchange=e=>{F.com=e.target.value;render()};$("#fz").onchange=e=>{F.zona=e.target.value;render()};$("#fo").onchange=e=>{ordL=e.target.value;render()};
  $("#fq").oninput=e=>{F.q=e.target.value;clearTimeout(window._qt);window._qt=setTimeout(()=>{render();const i=$("#fq");i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)};
  if($("#more"))$("#more").onclick=()=>{shown+=150;render()};
  document.querySelectorAll(".re").forEach(b=>b.onclick=()=>reForm(rows.find(r=>r.id===b.dataset.id)));
@@ -228,7 +238,7 @@ function renderRes(){
  const a=inPer(),s=stats(a);
  const K=(lab,v,sub,c)=>`<div class="k card" style="--c:${c};margin:0"><span>${lab}</span><b>${v}</b><small>${sub}</small></div>`;
  let h=`<div class="kpis"><div class="k big"><span>Conversión</span><b>${pct(s.ins,s.n)}</b><small>Instaladas / recibidas · ${s.ins} de ${s.n}</small></div>
- ${K("Conversión real",pct(s.ins,s.vis),`Instaladas / visitadas · ${s.ins} de ${s.vis}`,"var(--ins)")}${K("Recibidas",s.n,s.por?s.por+" por realizar":"&nbsp;","var(--ink)")}${K("Visitadas",s.vis,pct(s.vis,s.n)+" realizadas","var(--acc)")}${K("Anuladas",s.anu,pct(s.anu,s.n)+" de las recibidas","var(--anu)")}${K("Pendientes",s.pen,"de respuesta","var(--pen)")}</div>`;
+ ${K("Conversión real",pct(s.ins,s.vis),`Instaladas / visitadas · ${s.ins} de ${s.vis}`,"var(--ins)")}${K("Recibidas",s.n,[s.gua+" en Guardia",s.por?s.por+" por realizar":""].filter(Boolean).join(" · "),"var(--ink)")}${K("Visitadas",s.vis,pct(s.vis,s.n)+" realizadas","var(--acc)")}${K("Anuladas",s.anu,pct(s.anu,s.n)+" de las recibidas","var(--anu)")}${K("Pendientes",s.pen,"de respuesta","var(--pen)")}</div>`;
  // Evolución por mes comercial
  const r=range(per),c=curIdx(),first=rows.reduce((m,z)=>z.fecha&&z.fecha<m?z.fecha:m,"9999"),lo=r.ini>first?r.ini:first;let ms=[];
  for(let i=-1;i<120;i++){const x=cm(c.y,c.m-i);if(x.fin<lo)break;if(x.ini>r.fin||x.ini>today())continue;ms.push({...x,...stats(rows.filter(z=>z.fecha>=x.ini&&z.fecha<=x.fin))})}
@@ -238,13 +248,14 @@ function renderRes(){
  const nl=x.n?(nIn?`<b class="lb ln" style="right:${100-nW}%">${x.n}</b>`:`<b class="lb lr" style="left:max(${nW}%,calc(${iW}% + ${x.ins&&!iIn?26:0}px))">${x.n}</b>`):"";
  return`<div class="mtrack" title="${x.n} recibidas, ${x.ins} instaladas"><i class="a" style="width:${nW}%"></i><i class="b" style="width:${iW}%"></i>${il}${nl}</div>`})()}<em>${x.n?pct(x.ins,x.n):"–"}</em></div>`).join("")}</div>`}
  const heat=(g,list)=>{const v=list.filter(x=>x.n&&!x.tot).map(x=>x.ins/x.n);if(!g.n||g.tot||!v.length)return"";const lo=Math.min(...v),hi=Math.max(...v),t=hi>lo?(g.ins/g.n-lo)/(hi-lo):1;return` style="background:hsl(${Math.round(t*120)} 78% 48% / .42);font-weight:800"`};
- const SK={k:x=>x.k,n:x=>x.n,vis:x=>x.vis,anu:x=>x.anu,ins:x=>x.ins,cv:x=>x.n?x.ins/x.n:-1,cr:x=>x.vis?x.ins/x.vis:-1};
+ const SK={k:x=>x.k,n:x=>x.n,gua:x=>x.gua,vis:x=>x.vis,anu:x=>x.anu,ins:x=>x.ins,cv:x=>x.n?x.ins/x.n:-1,cr:x=>x.vis?x.ins/x.vis:-1};
  const srt=(list,st)=>list.sort((x,y)=>st.k==="k"?st.d*x.k.localeCompare(y.k,"es"):st.d*(SK[st.k](x)-SK[st.k](y))||y.n-x.n);
- const COLS=[["n","Recibidas"],["vis","Visitadas"],["anu","Anuladas"],["ins","Instaladas"],["cv","Conversión"],["cr","Conv. real"]];
+ const SHORT={Recibidas:"Rec",Guardia:"Guard",Visitadas:"Vis",Anuladas:"Anul",Instaladas:"Inst","Conversión":"Conv","Conv. real":"C.real"};
+ const COLS=[["n","Recibidas"],["gua","Guardia"],["vis","Visitadas"],["anu","Anuladas"],["ins","Instaladas"],["cv","Conversión"],["cr","Conv. real"]];
  const tbl=(id,list,first,st,tot)=>{srt(list,st);const all=tot?[...list,tot]:list;
-  const H=(k,t)=>`<th><button data-t="${id}" data-s="${k}" aria-label="Ordenar por ${t}">${t}${st.k===k?(st.d<0?" ↓":" ↑"):""}</button></th>`;
-  return`<div class="chips sortc" role="group" aria-label="Ordenar"><span class="note">Ordenar por</span>${[["n","Recibidas"],["cv","Conversión"],["cr","Conv. real"],["vis","Visitadas"],["k",first]].map(([k,t])=>`<button class="chip" data-t="${id}" data-s="${k}" aria-pressed="${st.k===k}">${t}${st.k===k?(st.d<0?" ↓":" ↑"):""}</button>`).join("")}</div>
-  <div class="scroll"><table class="rt"><thead><tr>${H("k",first)}${COLS.map(([k,t])=>H(k,t)).join("")}</tr></thead><tbody>${all.map(g=>`<tr${g.tot?' class="tot"':""}><td data-l="${first}">${esc(g.k)}</td><td data-l="Recibidas">${g.n}</td><td data-l="Visitadas">${g.vis} <small class="note">${pct(g.vis,g.n)}</small></td><td data-l="Anuladas">${g.anu}${g.anu?` <small class="note">${pct(g.anu,g.n)}</small>`:""}</td><td data-l="Instaladas">${g.ins}</td><td data-l="Conversión"${heat(g,list)}>${pct(g.ins,g.n)}</td><td data-l="Conv. real">${pct(g.ins,g.vis)}<div class="bar"><i style="width:${g.vis?g.ins/g.vis*100:0}%"></i></div></td></tr>`).join("")}</tbody></table></div>`};
+  const H=(k,t)=>`<th><button data-t="${id}" data-s="${k}" aria-label="Ordenar por ${t}">${SHORT[t]?`<span class="lf">${t}</span><span class="ls">${SHORT[t]}</span>`:t}${st.k===k?(st.d<0?" ↓":" ↑"):""}</button></th>`;
+  return`<div class="chips sortc" role="group" aria-label="Ordenar"><span class="note">Ordenar por</span>${[["n","Recibidas"],["cv","Conversión"],["cr","Conv. real"],["gua","Guardia"],["vis","Visitadas"],["k",first]].map(([k,t])=>`<button class="chip" data-t="${id}" data-s="${k}" aria-pressed="${st.k===k}">${t}${st.k===k?(st.d<0?" ↓":" ↑"):""}</button>`).join("")}</div>
+  <div class="scroll"><table class="rt"><thead><tr>${H("k",first)}${COLS.map(([k,t])=>H(k,t)).join("")}</tr></thead><tbody>${all.map(g=>`<tr${g.tot?' class="tot"':""}><td data-l="${first}">${esc(g.k)}</td><td data-l="Recibidas">${g.n}</td><td data-l="Guardia">${g.gua}</td><td data-l="Visitadas">${g.vis} <small class="note">${pct(g.vis,g.n)}</small></td><td data-l="Anuladas">${g.anu}${g.anu?` <small class="note">${pct(g.anu,g.n)}</small>`:""}</td><td data-l="Instaladas">${g.ins}</td><td data-l="Conversión"${heat(g,list)}>${pct(g.ins,g.n)}</td><td data-l="Conv. real">${pct(g.ins,g.vis)}<div class="bar"><i style="width:${g.vis?g.ins/g.vis*100:0}%"></i></div></td></tr>`).join("")}</tbody></table></div>`};
  h+=`<h2 class="sec">Por comercial</h2><p class="note">Incluye a todos los que tuvieron REs en el periodo, también los que ya no están en el equipo. El color de Conversión va de verde (la más alta) a rojo (la más baja).</p><div class="card">${a.length?tbl("c",group(a,r=>r.comercial),"Comercial",sortC,{k:"Total",tot:1,...s}):`<p class="empty">Sin REs en este periodo.</p>`}</div>`;
  h+=`<h2 class="sec">Por barrio o CP</h2><p class="note">La barra verde es la conversión real.</p><div class="card">${a.length?tbl("z",group(a,r=>r.zona),"Barrio / CP",sortZ):`<p class="empty">Sin REs en este periodo.</p>`}</div>`;
  $("#app").innerHTML=h;
@@ -265,6 +276,7 @@ function reForm(r){
  openSheet(`<h2>${n?"Nueva RE":"Editar RE"}</h2><form id="rf">
  <div class="g2"><div><label for="r1">Comercial</label><select id="r1">${coms.map(c=>`<option ${c===r.comercial?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
  <div><label for="r2">Fecha visita</label><input id="r2" type="date" required value="${esc(r.fecha||"")}"></div></div>
+ <label class="ck"><input type="checkbox" id="rg" ${isG(r)?"checked":""}> Asignada en Guardia <span class="note">(se marca sola en finde o festivo)</span></label>
  <div class="g2"><div><label for="r3">Prospecto</label><input id="r3" inputmode="numeric" value="${esc(r.prospecto||"")}"></div>
  <div><label for="r4">Cliente</label><input id="r4" value="${esc(r.cliente||"")}"></div></div>
  <label for="r5">Barrio / CP</label><input id="r5" list="zl" value="${esc(r.zona||"")}" placeholder="Leganés, Puente de Vallecas…"><datalist id="zl">${zonas.map(z=>`<option value="${esc(z)}">`).join("")}</datalist>
@@ -276,11 +288,12 @@ function reForm(r){
  <div class="g2" style="margin-top:14px">${n?`<button type="button" id="cx">Cancelar</button>`:`<button type="button" class="danger" id="del">Borrar RE</button>`}<button class="pri">Guardar</button></div></form>`);
  const bindSeg=(id,set)=>$("#"+id).querySelectorAll("button").forEach(b=>b.onclick=()=>{set(b.dataset.val);$("#"+id).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))});
  bindSeg("sv",v=>vis=v);bindSeg("se",v=>est=v);
+ let gT=typeof r.guardia==="boolean";$("#rg").onchange=()=>{gT=true};$("#r2").addEventListener("change",()=>{if(!gT)$("#rg").checked=autoG($("#r2").value)});
  if(n)$("#cx").onclick=closeSheet;
  else $("#del").onclick=e=>{const b=e.target;if(b.dataset.sure){closeSheet();rows=rows.filter(x=>x.id!==r.id);render();db.doc("res/"+r.id).delete().catch(()=>toast("No se pudo borrar"))}else{b.dataset.sure=1;b.textContent="Toca otra vez para borrar"}};
  $("#rf").onsubmit=e=>{e.preventDefault();
   const v={comercial:$("#r1").value,fecha:$("#r2").value,prospecto:$("#r3").value.trim(),cliente:$("#r4").value.trim(),zona:$("#r5").value.trim(),direccion:$("#r6").value.trim(),visita:vis,estado:est,comentarios:$("#r7").value.trim(),oferta:$("#r8").value.trim()};
-  if(!v.fecha)return;closeSheet();
+  if(!v.fecha)return;{const g=$("#rg").checked;if(g!==autoG(v.fecha))v.guardia=g;else if(!n)v.guardia=null}closeSheet();
   if(n){v.creado=new Date().toISOString();const ref=db.collection("res").doc();rows.push({id:ref.id,...v});render();ref.set(v).then(()=>toast("RE guardada")).catch(()=>toast("No se pudo guardar"))}
   else{v.editado=new Date().toISOString();Object.assign(rows.find(x=>x.id===r.id),v);render();db.doc("res/"+r.id).update(v).catch(()=>toast("No se pudo guardar"))}
  };
@@ -297,6 +310,9 @@ async function renderAjustes(){
  <button id="mreset" style="margin-top:10px">Volver a la regla automática</button></div>
  <h2 class="sec">Equipo</h2><p class="note">Nombres que salen al dar de alta una RE, el primero aparece por defecto. Separa con comas.</p>
  <div class="card"><input id="tm" value="${esc(team().join(", "))}"><button id="tms" style="margin-top:8px">Guardar equipo</button></div>
+ <h2 class="sec">Festivos (Guardia)</h2><p class="note">Las REs asignadas en sábado, domingo o festivo cuentan como <b>asignadas en Guardia</b>. Vienen los festivos de Madrid capital; toca uno para quitarlo o añade los que falten. En cada RE también puedes marcarlo a mano.</p>
+ <div class="card"><div class="chips" style="flex-wrap:wrap">${festList().filter(f=>f>=String(new Date().getFullYear()-1)).reverse().map(f=>`<button class="chip" data-fd="${f}" aria-label="Quitar ${fmt(f,1)}">${fmt(f,1)} ×</button>`).join("")}</div>
+ <div class="g2" style="margin-top:6px"><input type="date" id="fadd" aria-label="Nuevo festivo"><button id="faddb">Añadir festivo</button></div></div>
  <h2 class="sec">Usuario y contraseña</h2>
  <div class="card"><p style="margin-top:0">Has entrado como <b>${esc(window.reWho||"")}</b>.</p><p class="note">Desde aquí cambias tu contraseña${window.reAdmin?" y das de alta o quitas usuarios de tu equipo":""}.</p>
  <div class="g2"><button class="pri" id="acc2">${window.reAdmin?"Contraseña y usuarios":"Cambiar contraseña"}</button><button id="lo2">Cerrar sesión</button></div></div>
@@ -308,6 +324,8 @@ async function renderAjustes(){
  <button class="pri" id="bk2">Descargar Excel ahora</button>
  <p class="note" style="margin-top:14px">Respaldo automático: cada 7 días, al abrir la app, se guarda sola una copia del Excel en tu repositorio privado <a href="https://github.com/jdcastellano/res-datos/tree/main/respaldos" target="_blank" rel="noopener">res-datos › respaldos</a>.${cfg.lastAuto?" Última copia automática: "+fmt(cfg.lastAuto,1)+".":""}</p></div>`;
  document.querySelectorAll("[data-mk]").forEach(i=>i.onchange=()=>{const m={...(cfg.months||{})};m[i.dataset.mk]={...(m[i.dataset.mk]||{}),[i.dataset.f]:i.value};saveCfg({months:m});toast("Mes guardado");render()});
+ document.querySelectorAll("[data-fd]").forEach(b=>b.onclick=()=>{saveCfg({festivos:festList().filter(x=>x!==b.dataset.fd)});toast("Festivo quitado");render()});
+ $("#faddb").onclick=()=>{const d=$("#fadd").value;if(!d)return;saveCfg({festivos:[...new Set([...festList(),d])].sort()});toast("Festivo añadido");render()};
  $("#mreset").onclick=()=>{saveCfg({months:{}});render()};
  $("#tms").onclick=()=>{const t=$("#tm").value.split(",").map(s=>s.trim()).filter(Boolean);if(t.length){saveCfg({team:t});toast("Equipo guardado")}};
  $("#bk2").onclick=()=>doBackup(false);
@@ -321,11 +339,11 @@ const serial=s=>{const[y,m,d]=s.split("-").map(Number);return(Date.UTC(y,m-1,d)-
 function buildXlsx(){
  if(!window.XLSX)throw new Error("La librería de Excel aún no ha cargado");
  const X=XLSX,wb=X.utils.book_new();
- const H=["Comercial","Fecha Visita","Prospecto","Cliente","CP","Dirección","Visita","Estado","Comentarios","Oferta y Kit"];
+ const H=["Comercial","Fecha Visita","Prospecto","Cliente","CP","Dirección","Visita","Estado","Comentarios","Oferta y Kit","Guardia"];
  const L=[...rows].sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
- const ws=X.utils.aoa_to_sheet([H,...L.map(r=>[r.comercial||null,null,/^\d+$/.test(r.prospecto||"")?+r.prospecto:(r.prospecto||null),r.cliente||null,r.zona||null,r.direccion||null,r.visita||null,r.estado||null,r.comentarios||null,r.oferta||null])]);
+ const ws=X.utils.aoa_to_sheet([H,...L.map(r=>[r.comercial||null,null,/^\d+$/.test(r.prospecto||"")?+r.prospecto:(r.prospecto||null),r.cliente||null,r.zona||null,r.direccion||null,r.visita||null,r.estado||null,r.comentarios||null,r.oferta||null,isG(r)?"Sí":"No"])]);
  L.forEach((r,i)=>{if(r.fecha)ws[X.utils.encode_cell({r:i+1,c:1})]={t:"n",v:serial(r.fecha),z:"dd/mm/yyyy"}});
- ws["!cols"]=[12,13,11,18,25,30,12,20,40,40].map(w=>({wch:w}));ws["!autofilter"]={ref:"A1:J"+(L.length+1)};
+ ws["!cols"]=[12,13,11,18,25,30,12,20,40,40,9].map(w=>({wch:w}));ws["!autofilter"]={ref:"A1:K"+(L.length+1)};
  X.utils.book_append_sheet(wb,ws,"Tabla");
  // Resultados con fórmulas, como en el Excel original
  const R={},set=(a,v)=>{R[a]=v};const c=curIdx(),m=cm(c.y,c.m);
