@@ -73,6 +73,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 input[type=date]{min-width:0;max-width:100%;width:100%;display:block;-webkit-appearance:none;appearance:none;padding-left:8px;padding-right:6px;font-size:15px}
 input[type=date]::-webkit-date-and-time-value{text-align:left}
+.dw{overflow:hidden;border-radius:10px;width:100%;max-width:100%}.dw input{width:100%;min-width:0;max-width:100%;font-size:14px}.dts{gap:10px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;min-height:42px;font-size:15px}
 .seg button[aria-pressed=true]{background:var(--c,var(--ink));color:#fff;border-color:var(--c,var(--ink))}
 .danger{color:var(--anu)}
@@ -278,8 +279,8 @@ function reForm(r){
  const seg=(id,list,val,col)=>`<div class="seg" id="${id}">${list.map(([k,t])=>`<button type="button" data-val="${esc(k)}" style="--c:${col(k)}" aria-pressed="${val===k}">${t}</button>`).join("")}</div>`;
  openSheet(`<h2>${n?"Nueva RE":"Editar RE"}</h2><form id="rf">
  <label for="r1">Comercial</label><select id="r1">${coms.map(c=>`<option ${c===r.comercial?"selected":""}>${esc(c)}</option>`).join("")}</select>
- <div class="g2"><div><label for="ra">Fecha asignación</label><input id="ra" type="date" required value="${esc(asig(r))}"></div>
- <div><label for="r2">Fecha visita</label><input id="r2" type="date" required value="${esc(r.fecha||"")}"></div></div>
+ <div class="g2 dts"><div><label for="ra">Fecha asignación</label><div class="dw"><input id="ra" type="date" required value="${esc(asig(r))}"></div></div>
+ <div><label for="r2">Fecha visita</label><div class="dw"><input id="r2" type="date" required value="${esc(r.fecha||"")}"></div></div></div>
  <p class="note" style="margin:4px 0 0">La asignación decide si es de Guardia; la visita, a qué mes comercial cuenta.</p>
  <label class="ck"><input type="checkbox" id="rg" ${isG(r)?"checked":""}> <span>Asignada en Guardia<br><small class="note">Se marca sola si la asignación cae en finde o festivo</small></span></label>
  <div class="g2"><div><label for="r3">Prospecto</label><input id="r3" inputmode="numeric" value="${esc(r.prospecto||"")}"></div>
