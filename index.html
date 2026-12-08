@@ -70,7 +70,9 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
 .sheet[hidden]{display:none}
 .pane{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 .pane h2{margin:0 0 6px;font-size:22px}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+input[type=date]{min-width:0;max-width:100%;width:100%;display:block;-webkit-appearance:none;appearance:none;padding-left:8px;padding-right:6px;font-size:15px}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;min-height:42px;font-size:15px}
 .seg button[aria-pressed=true]{background:var(--c,var(--ink));color:#fff;border-color:var(--c,var(--ink))}
 .danger{color:var(--anu)}
