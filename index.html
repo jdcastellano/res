@@ -178,7 +178,8 @@ const FEST0=["2024-01-01","2024-03-28","2024-03-29","2024-05-01","2024-05-02","2
 let _fk=0,_fs=null;const fest=()=>{const k=cfg.festivos;if(!_fs||_fk!==k){_fk=k;_fs=new Set(Array.isArray(k)?k:FEST0)}return _fs};
 const festList=()=>[...fest()].sort();
 const autoG=f=>{if(!f)return false;const d=pd(f).getDay();return d===0||d===6||fest().has(f)};
-const isG=r=>typeof r.guardia==="boolean"?r.guardia:autoG(r.fecha);
+const asig=r=>r.asignada||r.fecha||"";
+const isG=r=>typeof r.guardia==="boolean"?r.guardia:autoG(asig(r));
 const inPer=()=>{const r=range(per);return rows.filter(x=>x.fecha>=r.ini&&x.fecha<=r.fin)};
 function stats(a){const s={n:a.length,vis:0,ins:0,pen:0,anu:0,noq:0,nov:0,por:0,gua:0};
  a.forEach(r=>{if(isG(r))s.gua++;if(r.visita==="Realizada")s.vis++;if(r.visita==="Por realizar")s.por++;const e=r.estado;if(e==="Instalada")s.ins++;else if(e==="Pendiente Respuesta")s.pen++;else if(e==="Anulada")s.anu++;else if(e==="No la quiere")s.noq++;else if(e==="No Viable")s.nov++});return s}
@@ -274,9 +275,11 @@ function reForm(r){
  let vis=r.visita||"",est=r.estado||"";
  const seg=(id,list,val,col)=>`<div class="seg" id="${id}">${list.map(([k,t])=>`<button type="button" data-val="${esc(k)}" style="--c:${col(k)}" aria-pressed="${val===k}">${t}</button>`).join("")}</div>`;
  openSheet(`<h2>${n?"Nueva RE":"Editar RE"}</h2><form id="rf">
- <div class="g2"><div><label for="r1">Comercial</label><select id="r1">${coms.map(c=>`<option ${c===r.comercial?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
+ <label for="r1">Comercial</label><select id="r1">${coms.map(c=>`<option ${c===r.comercial?"selected":""}>${esc(c)}</option>`).join("")}</select>
+ <div class="g2"><div><label for="ra">Fecha asignación</label><input id="ra" type="date" required value="${esc(asig(r))}"></div>
  <div><label for="r2">Fecha visita</label><input id="r2" type="date" required value="${esc(r.fecha||"")}"></div></div>
- <label class="ck"><input type="checkbox" id="rg" ${isG(r)?"checked":""}> Asignada en Guardia <span class="note">(se marca sola en finde o festivo)</span></label>
+ <p class="note" style="margin:4px 0 0">La asignación decide si es de Guardia; la visita, a qué mes comercial cuenta.</p>
+ <label class="ck"><input type="checkbox" id="rg" ${isG(r)?"checked":""}> <span>Asignada en Guardia<br><small class="note">Se marca sola si la asignación cae en finde o festivo</small></span></label>
  <div class="g2"><div><label for="r3">Prospecto</label><input id="r3" inputmode="numeric" value="${esc(r.prospecto||"")}"></div>
  <div><label for="r4">Cliente</label><input id="r4" value="${esc(r.cliente||"")}"></div></div>
  <label for="r5">Barrio / CP</label><input id="r5" list="zl" value="${esc(r.zona||"")}" placeholder="Leganés, Puente de Vallecas…"><datalist id="zl">${zonas.map(z=>`<option value="${esc(z)}">`).join("")}</datalist>
@@ -288,12 +291,13 @@ function reForm(r){
  <div class="g2" style="margin-top:14px">${n?`<button type="button" id="cx">Cancelar</button>`:`<button type="button" class="danger" id="del">Borrar RE</button>`}<button class="pri">Guardar</button></div></form>`);
  const bindSeg=(id,set)=>$("#"+id).querySelectorAll("button").forEach(b=>b.onclick=()=>{set(b.dataset.val);$("#"+id).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))});
  bindSeg("sv",v=>vis=v);bindSeg("se",v=>est=v);
- let gT=typeof r.guardia==="boolean";$("#rg").onchange=()=>{gT=true};$("#r2").addEventListener("change",()=>{if(!gT)$("#rg").checked=autoG($("#r2").value)});
+ let gT=typeof r.guardia==="boolean",vT=!n;$("#rg").onchange=()=>{gT=true};$("#r2").addEventListener("change",()=>{vT=true});
+ $("#ra").addEventListener("change",()=>{const a=$("#ra").value;if(!gT)$("#rg").checked=autoG(a);if(!vT&&a)$("#r2").value=a});
  if(n)$("#cx").onclick=closeSheet;
  else $("#del").onclick=e=>{const b=e.target;if(b.dataset.sure){closeSheet();rows=rows.filter(x=>x.id!==r.id);render();db.doc("res/"+r.id).delete().catch(()=>toast("No se pudo borrar"))}else{b.dataset.sure=1;b.textContent="Toca otra vez para borrar"}};
  $("#rf").onsubmit=e=>{e.preventDefault();
-  const v={comercial:$("#r1").value,fecha:$("#r2").value,prospecto:$("#r3").value.trim(),cliente:$("#r4").value.trim(),zona:$("#r5").value.trim(),direccion:$("#r6").value.trim(),visita:vis,estado:est,comentarios:$("#r7").value.trim(),oferta:$("#r8").value.trim()};
-  if(!v.fecha)return;{const g=$("#rg").checked;if(g!==autoG(v.fecha))v.guardia=g;else if(!n)v.guardia=null}closeSheet();
+  const v={comercial:$("#r1").value,asignada:$("#ra").value,fecha:$("#r2").value,prospecto:$("#r3").value.trim(),cliente:$("#r4").value.trim(),zona:$("#r5").value.trim(),direccion:$("#r6").value.trim(),visita:vis,estado:est,comentarios:$("#r7").value.trim(),oferta:$("#r8").value.trim()};
+  if(!v.fecha||!v.asignada)return;{const g=$("#rg").checked;if(g!==autoG(v.asignada))v.guardia=g;else if(!n)v.guardia=null}closeSheet();
   if(n){v.creado=new Date().toISOString();const ref=db.collection("res").doc();rows.push({id:ref.id,...v});render();ref.set(v).then(()=>toast("RE guardada")).catch(()=>toast("No se pudo guardar"))}
   else{v.editado=new Date().toISOString();Object.assign(rows.find(x=>x.id===r.id),v);render();db.doc("res/"+r.id).update(v).catch(()=>toast("No se pudo guardar"))}
  };
@@ -339,11 +343,11 @@ const serial=s=>{const[y,m,d]=s.split("-").map(Number);return(Date.UTC(y,m-1,d)-
 function buildXlsx(){
  if(!window.XLSX)throw new Error("La librería de Excel aún no ha cargado");
  const X=XLSX,wb=X.utils.book_new();
- const H=["Comercial","Fecha Visita","Prospecto","Cliente","CP","Dirección","Visita","Estado","Comentarios","Oferta y Kit","Guardia"];
+ const H=["Comercial","Fecha Visita","Prospecto","Cliente","CP","Dirección","Visita","Estado","Comentarios","Oferta y Kit","Guardia","Fecha Asignación"];
  const L=[...rows].sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
- const ws=X.utils.aoa_to_sheet([H,...L.map(r=>[r.comercial||null,null,/^\d+$/.test(r.prospecto||"")?+r.prospecto:(r.prospecto||null),r.cliente||null,r.zona||null,r.direccion||null,r.visita||null,r.estado||null,r.comentarios||null,r.oferta||null,isG(r)?"Sí":"No"])]);
- L.forEach((r,i)=>{if(r.fecha)ws[X.utils.encode_cell({r:i+1,c:1})]={t:"n",v:serial(r.fecha),z:"dd/mm/yyyy"}});
- ws["!cols"]=[12,13,11,18,25,30,12,20,40,40,9].map(w=>({wch:w}));ws["!autofilter"]={ref:"A1:K"+(L.length+1)};
+ const ws=X.utils.aoa_to_sheet([H,...L.map(r=>[r.comercial||null,null,/^\d+$/.test(r.prospecto||"")?+r.prospecto:(r.prospecto||null),r.cliente||null,r.zona||null,r.direccion||null,r.visita||null,r.estado||null,r.comentarios||null,r.oferta||null,isG(r)?"Sí":"No",null])]);
+ L.forEach((r,i)=>{if(r.fecha)ws[X.utils.encode_cell({r:i+1,c:1})]={t:"n",v:serial(r.fecha),z:"dd/mm/yyyy"};if(asig(r))ws[X.utils.encode_cell({r:i+1,c:11})]={t:"n",v:serial(asig(r)),z:"dd/mm/yyyy"}});
+ ws["!cols"]=[12,13,11,18,25,30,12,20,40,40,9,13].map(w=>({wch:w}));ws["!autofilter"]={ref:"A1:L"+(L.length+1)};
  X.utils.book_append_sheet(wb,ws,"Tabla");
  // Resultados con fórmulas, como en el Excel original
  const R={},set=(a,v)=>{R[a]=v};const c=curIdx(),m=cm(c.y,c.m);
